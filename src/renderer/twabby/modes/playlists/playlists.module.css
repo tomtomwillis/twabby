@@ -1,0 +1,230 @@
+.left-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--theme-spacing-sm);
+    min-height: 100%;
+    padding: 0 var(--theme-spacing-md) var(--theme-spacing-sm);
+}
+
+.playlist-list {
+    flex: 1;
+    padding: 0;
+    margin: 0;
+    list-style: none;
+}
+
+.playlist-row {
+    display: flex;
+    gap: var(--theme-spacing-sm);
+    align-items: center;
+    padding: 4px var(--theme-spacing-xs);
+    cursor: default;
+    user-select: none;
+    border: 1px solid transparent;
+    border-radius: var(--theme-radius-sm);
+
+    &:hover {
+        background: alpha(var(--theme-colors-foreground), 0.05);
+    }
+
+    &:not(:hover) .row-actions {
+        visibility: hidden;
+    }
+}
+
+.selected {
+    background: alpha(var(--theme-colors-primary), 0.12);
+
+    &:hover {
+        background: alpha(var(--theme-colors-primary), 0.16);
+    }
+}
+
+.over {
+    background: alpha(var(--theme-colors-primary), 0.15);
+    border-color: var(--theme-colors-primary);
+}
+
+.playlist-image {
+    flex: 0 0 28px;
+    width: 28px;
+    height: 28px;
+    overflow: hidden;
+    border-radius: var(--theme-radius-sm);
+}
+
+.playlist-text {
+    flex: 1;
+    min-width: 0;
+}
+
+
+
+.tracks {
+    padding: 0 var(--theme-spacing-sm) var(--theme-spacing-md);
+}
+
+.track-list {
+    padding: 0;
+    margin: 0;
+    list-style: none;
+}
+
+.track {
+    display: flex;
+    gap: var(--theme-spacing-sm);
+    align-items: center;
+    padding: 4px var(--theme-spacing-sm);
+    font-size: var(--theme-font-size-sm);
+    cursor: grab;
+    user-select: none;
+    border-top: 2px solid transparent;
+    border-bottom: 2px solid transparent;
+    border-radius: var(--theme-radius-sm);
+
+    &:hover {
+        background: alpha(var(--theme-colors-foreground), 0.06);
+    }
+
+    &:not(:hover) .remove {
+        visibility: hidden;
+    }
+}
+
+.edge-top {
+    border-top-color: var(--theme-colors-primary);
+}
+
+.edge-bottom {
+    border-bottom-color: var(--theme-colors-primary);
+}
+
+.playing {
+    color: var(--theme-colors-primary);
+}
+
+.dragging {
+    opacity: 0.4;
+}
+
+.track-no {
+    flex: 0 0 2rem;
+    color: var(--theme-colors-foreground-muted);
+    text-align: right;
+}
+
+.track-title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.muted {
+    color: var(--theme-colors-foreground-muted);
+}
+
+.end-zone {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    margin-top: var(--theme-spacing-xs);
+    border: 1px dashed alpha(var(--theme-colors-border), 0.8);
+    border-radius: var(--theme-radius-md);
+}
+
+.add-to {
+    display: flex;
+    flex-direction: column;
+    gap: var(--theme-spacing-sm);
+    padding: 0 var(--theme-spacing-md) var(--theme-spacing-md);
+}
+
+.results {
+    padding: 0;
+    margin: 0;
+    list-style: none;
+}
+
+.result {
+    display: flex;
+    gap: var(--theme-spacing-xs);
+    align-items: center;
+    padding: 3px var(--theme-spacing-xs);
+    cursor: grab;
+    user-select: none;
+    border-radius: var(--theme-radius-sm);
+
+    &:hover {
+        background: alpha(var(--theme-colors-foreground), 0.06);
+    }
+}
+
+.result-text {
+    flex: 1;
+    min-width: 0;
+}
+
+.folder-header {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+    width: 100%;
+    padding: 6px var(--theme-spacing-xs) 2px;
+    font: inherit;
+    font-size: var(--theme-font-size-xs);
+    font-weight: 600;
+    color: var(--theme-colors-foreground-muted);
+    text-align: left;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    cursor: pointer;
+    background: none;
+    border: none;
+}
+
+.folder-count {
+    margin-left: auto;
+    font-weight: 400;
+}
+
+.folder-list {
+    padding: 0;
+    margin: 0;
+    list-style: none;
+}
+
+.editor {
+    height: 100%;
+    padding: var(--theme-spacing-md);
+    overflow-y: auto;
+}
+
+.center-header {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    display: flex;
+    gap: var(--theme-spacing-md);
+    align-items: flex-end;
+    padding: var(--theme-spacing-md);
+    background: var(--theme-colors-background);
+    border-bottom: 1px solid alpha(var(--theme-colors-border), 0.5);
+}
+
+.center-cover {
+    flex: 0 0 132px;
+    width: 132px;
+    height: 132px;
+    overflow: hidden;
+    border-radius: var(--theme-radius-md);
+}
+
+.center-header-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}

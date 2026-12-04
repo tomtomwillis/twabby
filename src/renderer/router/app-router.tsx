@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { HashRouter, Route, Routes } from 'react-router';
+import { HashRouter, Navigate, Route, Routes } from 'react-router';
 
 import { ShuffleAllContextModal } from '/@/renderer/features/player/components/shuffle-all-modal';
 import { SettingsContextModal } from '/@/renderer/features/settings/components/settings-modal';
@@ -9,6 +9,7 @@ import { ResponsiveLayout } from '/@/renderer/layouts/responsive-layout';
 import { AppOutlet } from '/@/renderer/router/app-outlet';
 import { AppRoute } from '/@/renderer/router/routes';
 import { TitlebarOutlet } from '/@/renderer/router/titlebar-outlet';
+import { TwabbyLayout } from '/@/renderer/twabby/layout/twabby-layout';
 import { BaseContextModal, ModalsProvider } from '/@/shared/components/modal/modal';
 import { Spinner } from '/@/shared/components/spinner/spinner';
 
@@ -226,9 +227,17 @@ export const AppRouter = () => {
                         <Route element={<AuthenticationOutlet />}>
                             <Route element={<TitlebarOutlet />}>
                                 <Route element={<AppOutlet />}>
+                                    {/* TWABBY: the three-mode shell replaces Feishin's home */}
+                                    <Route element={<TwabbyLayout />} path={AppRoute.TWABBY} />
+                                    <Route
+                                        element={<Navigate replace to={AppRoute.TWABBY} />}
+                                        index
+                                    />
                                     <Route element={<ResponsiveLayout />}>
-                                        <Route element={<HomeRoute />} index />
-                                        <Route element={<HomeRoute />} path={AppRoute.HOME} />
+                                        <Route
+                                            element={<HomeRoute />}
+                                            path={AppRoute.FEISHIN_HOME}
+                                        />
                                         <Route element={<SearchRoute />} path={AppRoute.SEARCH} />
                                         <Route
                                             element={<FavoritesRoute />}

@@ -49,6 +49,7 @@ mac:
     extendInfo:
         NSAudioCaptureUsageDescription: 'System audio access is required for mpv visualizer capture in Feishin'
         NSLocalNetworkUsageDescription: 'Local network is necessary for accessing servers hosted on the same system as Feishin'
+        NSAppleEventsUsageDescription: 'TWABBY reads and edits your Apple Music playlists so they stay in step with its local playlists'
 
 dmg:
     contents: [{ x: 130, y: 220 }, { x: 410, y: 220, type: link, path: /Applications }]

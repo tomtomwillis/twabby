@@ -11,6 +11,8 @@ import { lyrics } from './lyrics';
 import { mpris } from './mpris';
 import { mpvPlayer, mpvPlayerListener } from './mpv-player';
 import { remote } from './remote';
+import { twabbyLocal } from './twabby-local';
+import { twabbyStickers } from './twabby-stickers';
 import { utils } from './utils';
 import { visualizer } from './visualizer';
 
@@ -30,6 +32,8 @@ const api = {
     mpvPlayer,
     mpvPlayerListener,
     remote,
+    twabbyLocal,
+    twabbyStickers,
     utils,
     visualizer,
 };

@@ -109,7 +109,7 @@ export const RightControls = () => {
     );
 };
 
-const AutoDJButton = () => {
+export const AutoDJButton = () => {
     const { t } = useTranslation();
     const settings = useAutoDJSettings();
     const { setSettings } = useSettingsStoreActions();
@@ -340,7 +340,7 @@ const AutoDJButton = () => {
     );
 };
 
-const QueueButton = () => {
+export const QueueButton = () => {
     const { t } = useTranslation();
     const isSidebarRightExpanded = useSidebarRightExpanded();
     const { setSideBar } = useAppStoreActions();
@@ -384,7 +384,7 @@ const QueueButton = () => {
     );
 };
 
-const LyricsButton = () => {
+export const LyricsButton = () => {
     const setFullScreenPlayerStore = useSetFullScreenPlayerStore();
     const activeTab = useFullScreenPlayerStore((state) => state.activeTab);
     const { setStore } = useFullScreenPlayerStoreActions();
@@ -417,7 +417,7 @@ const LyricsButton = () => {
     );
 };
 
-const FavoriteButton = () => {
+export const FavoriteButton = () => {
     const currentSong = usePlayerSong();
     const { bindings } = useHotkeySettings();
     const addToFavoritesMutation = useCreateFavorite({});
@@ -505,7 +505,7 @@ const useFavoritePreviousSongHotkeys = ({
     return null;
 };
 
-const RatingButton = () => {
+export const RatingButton = () => {
     const server = useCurrentServer();
     const currentSong = usePlayerSong();
     const setRating = useSetRating();
@@ -539,7 +539,7 @@ const RatingButton = () => {
     );
 };
 
-const VolumeButton = () => {
+export const VolumeButton = () => {
     const { bindings } = useHotkeySettings();
     const volume = usePlayerVolume();
     const muted = usePlayerMuted();

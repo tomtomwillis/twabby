@@ -1,5 +1,5 @@
-appId: org.jeffvli.feishin
-productName: Feishin
+appId: xyz.yabbyville.twabby
+productName: TWABBY
 artifactName: ${productName}-${version}-${os}-${arch}.${ext}
 electronVersion: 43.8.7
 directories:
@@ -40,7 +40,8 @@ mac:
           arch:
               - arm64
               - x64
-    icon: media/feishin.icon
+    # The TWABBY logo as a PNG (the .icon format needs Xcode 26 actool to build).
+    icon: assets/icons/1024x1024.png
     type: distribution
     hardenedRuntime: false
     identity: '-'
@@ -49,8 +50,9 @@ mac:
     gatekeeperAssess: false
     notarize: false
     extendInfo:
-        NSAudioCaptureUsageDescription: 'System audio access is required for mpv visualizer capture in Feishin'
-        NSLocalNetworkUsageDescription: 'Local network is necessary for accessing servers hosted on the same system as Feishin'
+        NSAudioCaptureUsageDescription: 'System audio access is required for the TWABBY spectrogram'
+        NSLocalNetworkUsageDescription: 'Local network is necessary for accessing servers hosted on the same system as TWABBY'
+        NSAppleEventsUsageDescription: 'TWABBY reads and edits your Apple Music playlists so they stay in step with its local playlists'
 
 dmg:
     contents: [{ x: 130, y: 220 }, { x: 410, y: 220, type: link, path: /Applications }]

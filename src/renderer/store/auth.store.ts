@@ -5,6 +5,7 @@ import { immer } from 'zustand/middleware/immer';
 import { shallow } from 'zustand/shallow';
 import { createWithEqualityFn } from 'zustand/traditional';
 
+import { TWABBY_ALL_SERVER, TWABBY_LOCAL_SERVER } from '/@/renderer/twabby/local/local-server';
 import { ServerListItem, ServerListItemWithCredential } from '/@/shared/types/domain-types';
 
 export interface AuthSlice extends AuthState {
@@ -47,6 +48,9 @@ export const useAuthStore = createWithEqualityFn<AuthSlice>()(
                     getServer: (id) => {
                         const server = get().serverList[id];
                         if (server) return server;
+                        // TWABBY: a stand-in server for the local library.
+                        if (id === TWABBY_LOCAL_SERVER.id) return TWABBY_LOCAL_SERVER;
+                        if (id === TWABBY_ALL_SERVER.id) return TWABBY_ALL_SERVER;
                         return null;
                     },
                     logout: () => {

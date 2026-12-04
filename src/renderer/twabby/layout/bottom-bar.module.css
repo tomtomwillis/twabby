@@ -1,0 +1,51 @@
+.spectrogram,
+.player {
+    border-top: 1px solid alpha(var(--theme-colors-border), 0.5);
+
+    @mixin light {
+        background: darken(var(--theme-colors-background), 5%);
+    }
+
+    @mixin dark {
+        background: darken(var(--theme-colors-background), 10%);
+    }
+}
+
+.spectrogram {
+    grid-area: spectrogram;
+    min-width: 0;
+    overflow: hidden;
+    border-right: 1px solid alpha(var(--theme-colors-border), 0.5);
+}
+
+.player {
+    z-index: 200;
+    display: grid;
+    grid-area: player;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr);
+    gap: var(--theme-spacing-md);
+    min-width: 0;
+    padding-left: var(--theme-spacing-md);
+}
+
+.now-playing {
+    min-width: 0;
+    height: 100%;
+    overflow: hidden;
+}
+
+.transport {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.extras {
+    align-self: center;
+    min-width: 0;
+    height: 100%;
+}

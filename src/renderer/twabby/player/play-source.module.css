@@ -1,0 +1,14 @@
+.line {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.link {
+    color: var(--theme-colors-foreground);
+    cursor: pointer;
+
+    &:hover {
+        text-decoration: underline;
+    }
+}

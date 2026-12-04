@@ -1,12 +1,13 @@
 import clsx from 'clsx';
 import { AnimatePresence } from 'motion/react';
-import { Fragment, memo, ReactNode, useCallback, useMemo, useState } from 'react';
+import { Fragment, memo, ReactNode, useCallback, useContext, useMemo, useState } from 'react';
 import { generatePath, Link } from 'react-router';
 
 import styles from './item-card.module.css';
 
 import i18n from '/@/i18n/i18n';
 import { ItemCardControls } from '/@/renderer/components/item-card/item-card-controls';
+import { ItemCardOverlayContext } from '/@/renderer/components/item-card/item-card-overlay-context';
 import { ItemImage } from '/@/renderer/components/item-image/item-image';
 import { getDraggedItems } from '/@/renderer/components/item-list/helpers/get-dragged-items';
 import { getTitlePath } from '/@/renderer/components/item-list/helpers/get-title-path';
@@ -216,6 +217,7 @@ const ItemCardStandardImageArea = memo(function ItemCardStandardImageArea({
     withControls?: boolean;
 }) {
     const [showControls, setShowControls] = useState(false);
+    const renderOverlay = useContext(ItemCardOverlayContext);
 
     const handleMouseEnter = () => {
         if (withControls) {
@@ -285,6 +287,7 @@ const ItemCardStandardImageArea = memo(function ItemCardStandardImageArea({
                     />
                 )}
             </AnimatePresence>
+            {renderOverlay?.(data, itemType)}
         </>
     );
 

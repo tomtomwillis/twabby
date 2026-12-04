@@ -1,0 +1,39 @@
+.overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    pointer-events: none;
+}
+
+.sticker {
+    position: absolute;
+    pointer-events: auto;
+    cursor: pointer;
+    object-fit: contain;
+    filter: drop-shadow(0 1px 2px rgb(0 0 0 / 50%));
+    transform: translate(-50%, -50%);
+    transition: transform 0.1s ease-out;
+
+    &:hover {
+        transform: translate(-50%, -50%) scale(1.12);
+    }
+}
+
+.bubble {
+    display: flex;
+    flex-direction: column;
+    gap: var(--theme-spacing-sm);
+}
+
+.bubble-avatar {
+    flex: 0 0 40px;
+    width: 40px;
+    height: 40px;
+    object-fit: contain;
+}
+
+.text {
+    max-height: 200px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+}

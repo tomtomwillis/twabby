@@ -29,6 +29,8 @@ import {
     useSetFullScreenPlayerStore,
     useSidebarImageEnabled,
 } from '/@/renderer/store';
+import { PlayingFrom } from '/@/renderer/twabby/player/play-source';
+import { useTwabbyShellStore } from '/@/renderer/twabby/store/twabby.store';
 import { ActionIcon } from '/@/shared/components/action-icon/action-icon';
 import { Center } from '/@/shared/components/center/center';
 import { Group } from '/@/shared/components/group/group';
@@ -63,7 +65,9 @@ export const LeftControls = () => {
 
     const isRadioMode = isRadioActive;
     const hasRadioStationImage = Boolean(currentStationArt?.imageId || currentStationArt?.imageUrl);
-    const hideImage = !sidebarCollapsed && sidebarImageEnabled && sidebarImageShown;
+    // TWABBY has no sidebar: always show the cover here, and the arrow opens the full player.
+    const inTwabby = useTwabbyShellStore((s) => s.mounted);
+    const hideImage = !inTwabby && !sidebarCollapsed && sidebarImageEnabled && sidebarImageShown;
     const isSongDefined = Boolean(currentSong?.id) && !isRadioMode;
     const title = currentSong?.name;
     const artists = currentSong?.artists;
@@ -91,6 +95,10 @@ export const LeftControls = () => {
 
     const handleToggleSidebarImage = (e?: MouseEvent<HTMLButtonElement>) => {
         e?.stopPropagation();
+        if (inTwabby) {
+            setFullScreenPlayerStore({ expanded: !isFullScreenPlayerExpanded });
+            return;
+        }
         setSideBar({ image: true });
     };
 
@@ -182,7 +190,7 @@ export const LeftControls = () => {
                                         />
                                     )}
                                 </Tooltip>
-                                {!sidebarCollapsed && sidebarImageEnabled && (
+                                {(inTwabby || (!sidebarCollapsed && sidebarImageEnabled)) && (
                                     <ActionIcon
                                         className={styles.toggleButton}
                                         icon="arrowUpS"
@@ -303,6 +311,7 @@ export const LeftControls = () => {
                                     {currentSong?.album || '—'}
                                 </Text>
                             </div>
+                            {inTwabby && <PlayingFrom />}
                         </>
                     )}
                 </motion.div>

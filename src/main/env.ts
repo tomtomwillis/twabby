@@ -1,6 +1,5 @@
-export const disableAutoUpdates = () => {
-    return process.env['DISABLE_AUTO_UPDATES'];
-};
+// TWABBY: always off. Feishin's updater would fetch Feishin's own releases and replace TWABBY.
+export const disableAutoUpdates = () => true;
 
 export const isMacOS = () => {
     return process.platform === 'darwin';
