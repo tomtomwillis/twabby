@@ -1,0 +1,68 @@
+.dropdown {
+    width: 300px;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2px var(--theme-spacing-sm);
+}
+
+.row {
+    display: flex;
+    gap: var(--theme-spacing-xs);
+    align-items: center;
+    min-height: 32px;
+}
+
+.control {
+    display: flex;
+    flex: 0 0 auto;
+    justify-content: center;
+    min-width: 28px;
+}
+
+.playlists {
+    display: flex;
+    flex-direction: column;
+    gap: var(--theme-spacing-xs);
+}
+
+.playlist-list {
+    max-height: 200px;
+    padding: 0;
+    margin: 0;
+    overflow-y: auto;
+    list-style: none;
+}
+
+.playlist {
+    display: flex;
+    gap: var(--theme-spacing-sm);
+    width: 100%;
+    padding: 4px var(--theme-spacing-xs);
+    font: inherit;
+    font-size: var(--theme-font-size-sm);
+    color: var(--theme-colors-foreground);
+    text-align: left;
+    cursor: pointer;
+    background: none;
+    border: none;
+    border-radius: var(--theme-radius-sm);
+
+    &:hover:not(:disabled) {
+        background: alpha(var(--theme-colors-foreground), 0.08);
+    }
+}
+
+.playlist-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.muted {
+    color: var(--theme-colors-foreground-muted);
+}

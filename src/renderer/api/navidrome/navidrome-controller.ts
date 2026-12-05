@@ -978,20 +978,27 @@ export const NavidromeController: InternalControllerEndpoint = {
             throw new Error('failed to get tags');
         }
 
-        const tagsToValues = new Map<string, { id: string; name: string }[]>();
+        const tagsToValues = new Map<
+            string,
+            { albumCount?: number; id: string; name: string; songCount?: number }[]
+        >();
 
         for (const tag of res.body.data) {
             if (!EXCLUDED_TAGS.has(tag.tagName)) {
                 if (tagsToValues.has(tag.tagName)) {
                     tagsToValues.get(tag.tagName)!.push({
+                        albumCount: tag.albumCount,
                         id: tag.id,
                         name: tag.tagValue,
+                        songCount: tag.songCount,
                     });
                 } else {
                     tagsToValues.set(tag.tagName, [
                         {
+                            albumCount: tag.albumCount,
                             id: tag.id,
                             name: tag.tagValue,
+                            songCount: tag.songCount,
                         },
                     ]);
                 }
@@ -1008,7 +1015,12 @@ export const NavidromeController: InternalControllerEndpoint = {
                             b.name.toLocaleLowerCase(),
                         );
                     })
-                    .map((option) => ({ id: option.id, name: option.name })),
+                    .map((option) => ({
+                        albumCount: option.albumCount,
+                        id: option.id,
+                        name: option.name,
+                        songCount: option.songCount,
+                    })),
             }))
             .sort((a, b) =>
                 collator.compare(a.name.toLocaleLowerCase(), b.name.toLocaleLowerCase()),

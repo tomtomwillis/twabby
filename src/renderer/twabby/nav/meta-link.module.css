@@ -1,0 +1,14 @@
+.link {
+    padding: 0;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+    background: none;
+    border: none;
+
+    &:hover {
+        color: var(--theme-colors-primary);
+        text-decoration: underline;
+    }
+}

@@ -13,7 +13,7 @@ import { ServerList } from '/@/renderer/features/servers/components/server-list'
 import { AnimatedPage } from '/@/renderer/features/shared/components/animated-page';
 import { PageErrorBoundary } from '/@/renderer/features/shared/components/page-error-boundary';
 import { AppRoute } from '/@/renderer/router/routes';
-import { useCurrentServerWithCredential } from '/@/renderer/store';
+import { useCurrentServerWithCredential, useServerList } from '/@/renderer/store';
 import { Button } from '/@/shared/components/button/button';
 import { Group } from '/@/shared/components/group/group';
 import { Icon } from '/@/shared/components/icon/icon';
@@ -24,6 +24,7 @@ const ActionRequiredRoute = () => {
     const { t } = useTranslation();
     const currentServer = useCurrentServerWithCredential();
     const isServerRequired = !currentServer;
+    const isFirstStart = Object.keys(useServerList()).length === 0;
     const isCredentialRequired = currentServer && !currentServer.credential;
 
     const isLoginRequired = isServerLock() && !currentServer;
@@ -36,7 +37,8 @@ const ActionRequiredRoute = () => {
         },
         {
             component: <ServerRequired />,
-            title: t('error.serverRequired'),
+            // TWABBY: the first start offers local files too (see TwabbyWelcome).
+            title: isFirstStart ? 'Get started' : t('error.serverRequired'),
             valid: !isServerRequired,
         },
     ];

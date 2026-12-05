@@ -372,6 +372,8 @@ export type Playlist = {
     songCount: null | number;
     sync?: boolean | null;
     thumbHash: null | string;
+    /** TWABBY: when the playlist last changed (ISO), if the server says. */
+    updatedAt?: null | string;
     uploadedImage?: string;
 };
 
@@ -2011,7 +2013,7 @@ export type StructuredUnsyncedLyric = Omit<FullLyricsMetadata, 'lyrics'> & {
 
 export type Tag = {
     name: string;
-    options: { id: string; name: string }[];
+    options: { albumCount?: number; id: string; name: string; songCount?: number }[];
 };
 
 export type TagListArgs = BaseEndpointArgs & {

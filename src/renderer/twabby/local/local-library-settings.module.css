@@ -1,0 +1,15 @@
+.folder {
+    padding: 4px var(--theme-spacing-sm);
+    background: alpha(var(--theme-colors-foreground), 0.04);
+    border-radius: var(--theme-radius-sm);
+}
+
+.path {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-align: left;
+    white-space: nowrap;
+    direction: rtl;
+}

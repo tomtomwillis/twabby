@@ -4,6 +4,7 @@ import { NavidromeController } from '/@/renderer/api/navidrome/navidrome-control
 import { SubsonicController } from '/@/renderer/api/subsonic/subsonic-controller';
 import { mergeMusicFolderId } from '/@/renderer/api/utils-music-folder';
 import { getServerById, useAuthStore, useSettingsStore } from '/@/renderer/store';
+import { withTwabbyLocal } from '/@/renderer/twabby/local/route-controller';
 import { logger } from '/@/renderer/utils/logger';
 import { toast } from '/@/shared/components/toast/toast';
 import {
@@ -210,7 +211,7 @@ const addContext = <T extends { apiClientProps: any; context?: any }>(args: T): 
     };
 };
 
-export const controller = {
+const baseController = {
     addToPlaylist(args) {
         const server = getServerById(args.apiClientProps.serverId);
 
@@ -1122,3 +1123,6 @@ export const controller = {
         )?.(addContext({ ...args, apiClientProps: { ...args.apiClientProps, server } }));
     },
 };
+
+// TWABBY: local-library requests go to the local adapter.
+export const controller = withTwabbyLocal(baseController);

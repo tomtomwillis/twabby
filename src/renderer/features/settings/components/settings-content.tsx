@@ -8,6 +8,7 @@ import { PlaybackTab } from '/@/renderer/features/settings/components/playback/p
 import { WindowTab } from '/@/renderer/features/settings/components/window/window-tab';
 import { LibraryContainer } from '/@/renderer/features/shared/components/library-container';
 import { useSettingsStore, useSettingsStoreActions } from '/@/renderer/store/settings.store';
+import { LibrariesTab } from '/@/renderer/twabby/settings/libraries-tab';
 import { ScrollArea } from '/@/shared/components/scroll-area/scroll-area';
 import { Tabs } from '/@/shared/components/tabs/tabs';
 
@@ -28,6 +29,8 @@ export const SettingsContent = () => {
                 >
                     <Tabs.List>
                         <Tabs.Tab value="general">{t('page.setting.generalTab')}</Tabs.Tab>
+                        {/* TWABBY: music servers and the local library */}
+                        <Tabs.Tab value="libraries">Libraries</Tabs.Tab>
                         <Tabs.Tab value="playback">{t('page.setting.playbackTab')}</Tabs.Tab>
                         <Tabs.Tab value="hotkeys">{t('page.setting.hotkeysTab')}</Tabs.Tab>
                         {isElectron() && (
@@ -37,6 +40,9 @@ export const SettingsContent = () => {
                     </Tabs.List>
                     <Tabs.Panel value="general">
                         <GeneralTab />
+                    </Tabs.Panel>
+                    <Tabs.Panel value="libraries">
+                        <LibrariesTab />
                     </Tabs.Panel>
                     <Tabs.Panel value="playback">
                         <PlaybackTab />

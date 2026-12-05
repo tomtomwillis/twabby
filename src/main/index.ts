@@ -420,11 +420,20 @@ const installExtensions = async () => {
     });
 };
 
+// TWABBY: the packaged app keeps its own data folder (and name), separate from any installed
+// Feishin; development builds keep using feishin-dev.
+if (app.isPackaged) {
+    app.setName('TWABBY');
+    app.setPath('userData', path.join(app.getPath('appData'), 'TWABBY'));
+}
+
 const userDataPath = app.getPath('userData');
 
 if (isDevelopment) {
     const devUserDataPath = `${userDataPath}-dev`;
     app.setPath('userData', devUserDataPath);
+    // TWABBY: TWABBY_USER_DATA=<folder> runs on a fresh data folder (e.g. to try the first start).
+    if (process.env.TWABBY_USER_DATA) app.setPath('userData', process.env.TWABBY_USER_DATA);
 }
 
 const RESOURCES_PATH = app.isPackaged
@@ -1136,6 +1145,11 @@ if (!singleInstance) {
                 platform: process.platform,
                 version: packageJson.version,
             });
+
+            // TWABBY: in development the Dock shows Electron's icon unless told otherwise.
+            if (isMacOS() && !app.isPackaged) {
+                app.dock?.setIcon(getAssetPath('icons/icon.png'));
+            }
 
             protocol.handle('feishin', async () => {
                 const filePath = store.get('local_font_path');

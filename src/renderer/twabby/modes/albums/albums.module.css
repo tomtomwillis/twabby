@@ -1,0 +1,237 @@
+.left {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.left-controls {
+    display: flex;
+    flex-direction: column;
+    gap: var(--theme-spacing-sm);
+    padding: var(--theme-spacing-sm) var(--theme-spacing-md);
+    border-bottom: 1px solid alpha(var(--theme-colors-border), 0.5);
+}
+
+.center {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding: var(--theme-spacing-sm) var(--theme-spacing-md) 0;
+}
+
+.grid {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+}
+
+.artist-header {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+    gap: var(--theme-spacing-xs);
+    padding-bottom: var(--theme-spacing-md);
+    margin-bottom: var(--theme-spacing-sm);
+    border-bottom: 1px solid alpha(var(--theme-colors-border), 0.5);
+}
+
+.artist-back {
+    align-self: flex-start;
+}
+
+.artist-header-body {
+    display: flex;
+    gap: var(--theme-spacing-md);
+    align-items: flex-end;
+}
+
+.artist-image {
+    flex: 0 0 132px;
+    width: 132px;
+    height: 132px;
+    overflow: hidden;
+    border-radius: 50%;
+}
+
+.artist-header-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.artist-bio-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    max-width: 70ch;
+}
+
+.artist-bio {
+    max-height: 40vh;
+    overflow-y: auto;
+    font-size: var(--theme-font-size-sm);
+    color: var(--theme-colors-foreground-muted);
+
+    & a {
+        color: inherit;
+    }
+}
+
+.artist-bio-clamped {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+}
+
+.artist-bio-toggle {
+    padding-inline: 0;
+}
+
+.album-header {
+    display: flex;
+    gap: var(--theme-spacing-sm);
+    padding: 0 var(--theme-spacing-md) var(--theme-spacing-sm);
+}
+
+.album-cover-drag {
+    flex: 0 0 72px;
+    cursor: grab;
+}
+
+.album-cover {
+    width: 72px;
+    height: 72px;
+    border-radius: var(--theme-radius-sm);
+}
+
+.album-header-text {
+    min-width: 0;
+}
+
+.track-list {
+    padding: 0 var(--theme-spacing-xs) var(--theme-spacing-md);
+    margin: 0;
+    list-style: none;
+}
+
+.disc {
+    padding: var(--theme-spacing-sm) var(--theme-spacing-sm) var(--theme-spacing-xs);
+}
+
+.track {
+    display: flex;
+    gap: var(--theme-spacing-sm);
+    align-items: baseline;
+    width: 100%;
+    padding: 6px var(--theme-spacing-sm);
+    font: inherit;
+    font-size: var(--theme-font-size-sm);
+    color: var(--theme-colors-foreground);
+    text-align: left;
+    cursor: default;
+    user-select: none;
+    background: none;
+    border: none;
+    border-radius: var(--theme-radius-sm);
+
+    &:hover {
+        background: alpha(var(--theme-colors-foreground), 0.06);
+    }
+}
+
+.playing {
+    color: var(--theme-colors-primary);
+}
+
+.track.selected {
+    background: alpha(var(--theme-colors-primary), 0.18);
+}
+
+.track-no {
+    flex: 0 0 1.5rem;
+    color: var(--theme-colors-foreground-muted);
+    text-align: right;
+}
+
+.track-title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.track-artist,
+.track-meta {
+    color: var(--theme-colors-foreground-muted);
+}
+
+.track-meta {
+    flex: 0 0 auto;
+    font-variant-numeric: tabular-nums;
+}
+
+.metadata {
+    padding: 0 var(--theme-spacing-md) var(--theme-spacing-md);
+
+    dl {
+        margin: 0;
+    }
+}
+
+.meta-row {
+    display: grid;
+    grid-template-columns: 7rem minmax(0, 1fr);
+    gap: var(--theme-spacing-sm);
+    padding: 4px 0;
+    font-size: var(--theme-font-size-sm);
+    border-bottom: 1px solid alpha(var(--theme-colors-border), 0.3);
+
+    dt {
+        color: var(--theme-colors-foreground-muted);
+    }
+
+    dd {
+        margin: 0;
+        overflow-wrap: anywhere;
+    }
+}
+
+.stickers {
+    display: flex;
+    flex-direction: column;
+    gap: var(--theme-spacing-md);
+    padding: var(--theme-spacing-sm) var(--theme-spacing-md);
+    margin: 0 var(--theme-spacing-sm) var(--theme-spacing-sm);
+    background: alpha(var(--theme-colors-foreground), 0.04);
+    border-radius: var(--theme-radius-md);
+}
+
+.dragging {
+    opacity: 0.4;
+}
+
+.source-local,
+.source-remote {
+    position: absolute;
+    top: 6px;
+    left: 6px;
+    z-index: 2;
+    padding: 1px 6px;
+    font-size: 10px;
+    font-weight: 600;
+    color: #fff;
+    pointer-events: none;
+    border-radius: 4px;
+}
+
+.source-local {
+    background: rgb(232 146 58 / 90%);
+}
+
+.source-remote {
+    background: rgb(74 144 217 / 90%);
+}
+

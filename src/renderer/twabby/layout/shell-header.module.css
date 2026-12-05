@@ -1,0 +1,31 @@
+/* Library colours (YabbyVille palette): Remote = blue, Local = orange, All = green. */
+.header {
+    --tw-library-color: #4a90d9;
+
+    display: flex;
+    flex-direction: column;
+    gap: var(--theme-spacing-sm);
+    padding: var(--theme-spacing-md);
+    border-bottom: 1px solid alpha(var(--theme-colors-border), 0.5);
+}
+
+.header[data-library='local'] {
+    --tw-library-color: #e8923a;
+}
+
+.header[data-library='all'] {
+    --tw-library-color: #4caf50;
+}
+
+.library-input {
+    font-weight: 600;
+    border-left: 4px solid var(--tw-library-color);
+}
+
+.logo {
+    flex-shrink: 0;
+    width: 26px;
+    height: 26px;
+    margin-right: 4px;
+    border-radius: 6px;
+}

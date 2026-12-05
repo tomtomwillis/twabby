@@ -1,0 +1,22 @@
+.row {
+    display: flex;
+    gap: var(--theme-spacing-xs);
+    margin-bottom: var(--theme-spacing-sm);
+}
+
+.local,
+.remote {
+    padding: 2px 8px;
+    font-size: var(--theme-font-size-xs);
+    font-weight: 600;
+    color: #fff;
+    border-radius: 999px;
+}
+
+.local {
+    background: rgb(232 146 58 / 90%);
+}
+
+.remote {
+    background: rgb(74 144 217 / 90%);
+}

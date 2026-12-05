@@ -565,6 +565,7 @@ const normalizePlaylist = (
         songCount: item.songCount,
         sync: item.sync,
         thumbHash: item.thumbHash || null,
+        updatedAt: item.updatedAt,
         uploadedImage: item.uploadedImage,
     };
 };
