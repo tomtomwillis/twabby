@@ -57,9 +57,9 @@ const ALPHA_UPDATER_CONFIG: {
 };
 
 const GITHUB_UPDATER_CONFIG = {
-    owner: 'jeffvli',
+    owner: 'tomtomwillis',
     provider: 'github' as const,
-    repo: 'feishin',
+    repo: 'twabby',
 };
 
 type UpdaterInstance = AppImageUpdater | MacUpdater | NsisUpdater | typeof autoUpdater;
