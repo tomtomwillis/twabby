@@ -47,9 +47,21 @@ It was made for the YabbyVille community, so a few features (stickers) need a Ya
 
 ## Install
 
-There are no published releases yet: build the app from source (below). The build isn't signed, so the first time you open it, right-click the app and choose **Open**.
+1. Download the latest `.dmg` from the [Releases page](https://github.com/tomtomwillis/twabby/releases/latest):
+   - `TWABBY-<version>-mac-arm64.dmg` for Apple Silicon Macs (M1 and later)
+   - `TWABBY-<version>-mac-x64.dmg` for Intel Macs
+2. Open the `.dmg` and drag **TWABBY** into **Applications**.
+3. The app isn't signed by Apple, so macOS blocks it the first time. Open TWABBY once, close the warning, then go to **System Settings > Privacy & Security**, scroll down and click **Open Anyway**. Or run this in Terminal:
 
-TWABBY keeps its settings in `~/Library/Application Support/TWABBY`, apart from any Feishin you have installed. It does not update itself.
+   ```sh
+   xattr -dr com.apple.quarantine /Applications/TWABBY.app
+   ```
+
+You only have to do this once for each version you install.
+
+TWABBY does not update itself. To update, download the new `.dmg` from Releases and replace the app in Applications.
+
+TWABBY keeps its settings in `~/Library/Application Support/TWABBY`, apart from any Feishin you have installed.
 
 ## Build from source
 
@@ -61,6 +73,19 @@ pnpm dev            # run the app in development mode
 pnpm typecheck      # type check
 pnpm lint           # lint
 pnpm package:mac    # build the app and a .dmg into dist/
+```
+
+## Making a release
+
+1. Raise `version` in `package.json` and commit it.
+2. On GitHub, open **Actions > Publish macOS (Manual) > Run workflow**. It builds both `.dmg` files and adds them to a draft release.
+3. Check the draft on the Releases page, add notes, and click **Publish**.
+
+Or build on your Mac and upload the files yourself:
+
+```sh
+pnpm package:mac:pr
+gh release create v<version> dist/TWABBY-<version>-mac-*.dmg --draft --title "TWABBY <version>"
 ```
 
 ## Credits
