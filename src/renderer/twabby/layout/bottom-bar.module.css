@@ -32,6 +32,17 @@
     min-width: 0;
     height: 100%;
     overflow: hidden;
+    cursor: grab;
+
+    /* The whole area drags as the track, not its cover image or title link on their own. */
+    & a,
+    & img {
+        -webkit-user-drag: none;
+    }
+}
+
+.dragging {
+    opacity: 0.5;
 }
 
 .transport {

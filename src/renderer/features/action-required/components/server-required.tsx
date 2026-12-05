@@ -12,6 +12,7 @@ import { AddServerForm } from '/@/renderer/features/servers/components/add-serve
 import { EditServerForm } from '/@/renderer/features/servers/components/edit-server-form';
 import { AppRoute } from '/@/renderer/router/routes';
 import { useAuthStoreActions, useCurrentServer, useServerList } from '/@/renderer/store';
+import { TwabbyWelcome, UseLocalInstead } from '/@/renderer/twabby/settings/welcome';
 import { Button } from '/@/shared/components/button/button';
 import { Divider } from '/@/shared/components/divider/divider';
 import { Group } from '/@/shared/components/group/group';
@@ -35,6 +36,7 @@ export const ServerRequired = () => {
             <ScrollArea>
                 <Stack className={styles.list}>
                     <ServerSelector />
+                    <UseLocalInstead />
                     {!isServerLock() && (
                         <>
                             <Divider my="lg" />
@@ -46,7 +48,8 @@ export const ServerRequired = () => {
         );
     }
 
-    return <AddServerForm onCancel={null} />;
+    // TWABBY: first start offers local files as well as a server.
+    return isServerLock() ? <AddServerForm onCancel={null} /> : <TwabbyWelcome />;
 };
 
 function ServerSelector() {

@@ -6,6 +6,7 @@ import { genresQueries } from '/@/renderer/features/genres/api/genres-api';
 import { sharedQueries } from '/@/renderer/features/shared/api/shared-api';
 import { useCurrentServerId } from '/@/renderer/store';
 import { FilterCategory } from '/@/renderer/twabby/filters/filter-panel';
+import { formatCategories } from '/@/renderer/twabby/filters/format-filter';
 import { useLocalFacets } from '/@/renderer/twabby/local/use-local-library';
 import { useStickerIndex } from '/@/renderer/twabby/stickers/use-stickers';
 import { openYabbyVilleSettings } from '/@/renderer/twabby/stickers/yabbyville-settings';
@@ -69,8 +70,18 @@ export const useLocalFilterCategories = (kind: FilterKind) => {
                 min: filter.minYear,
                 onChange: ({ max, min }) => set({ maxYear: max, minYear: min }),
             },
+            ...(kind === 'track'
+                ? formatCategories({
+                      bitrates: facets?.bitrates ?? [],
+                      formats: facets?.formats ?? [],
+                      onBitrates: (bitrates) => set({ bitrates: orUndefined(bitrates) }),
+                      onFormats: (formats) => set({ formats: orUndefined(formats) }),
+                      selectedBitrates: filter.bitrates ?? [],
+                      selectedFormats: filter.formats ?? [],
+                  })
+                : []),
         ];
-    }, [facets, filter, isLoading, set]);
+    }, [facets, filter, isLoading, kind, set]);
 
     return { categories, clear: () => set(null) };
 };
@@ -237,6 +248,15 @@ export const useRemoteFilterCategories = (kind: FilterKind) => {
                 // Navidrome filters by one year, not a range.
                 single: true,
             },
+            ...(kind === 'track'
+                ? formatCategories({
+                      onBitrates: ([bitrate]) => set({ bitrate }),
+                      onFormats: ([format]) => set({ format }),
+                      selectedBitrates: filter.bitrate ? [filter.bitrate] : [],
+                      selectedFormats: filter.format ? [filter.format] : [],
+                      single: true,
+                  })
+                : []),
             ...(stickersOn
                 ? [
                       {

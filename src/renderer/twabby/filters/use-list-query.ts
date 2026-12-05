@@ -27,20 +27,23 @@ export const allQueryPart = (f: AllFilter): AllQueryPart => {
         (f.artists?.length && !f.remoteArtistIds?.length);
 
     return {
-        local: remoteOnly
-            ? null
-            : {
-                  artists: orUndefined(f.artists),
-                  genres: orUndefined(f.genres),
-                  keys: orUndefined(f.keys),
-                  maxBpm: f.maxBpm,
-                  maxYear: f.year,
-                  minBpm: f.minBpm,
-                  minYear: f.year,
-                  myTags: orUndefined(f.myTags),
-              },
+        local:
+            remoteOnly || f.hideLocal
+                ? null
+                : {
+                      artists: orUndefined(f.artists),
+                      bitrates: f.bitrate ? [f.bitrate] : undefined,
+                      formats: f.format ? [f.format] : undefined,
+                      genres: orUndefined(f.genres),
+                      keys: orUndefined(f.keys),
+                      maxBpm: f.maxBpm,
+                      maxYear: f.year,
+                      minBpm: f.minBpm,
+                      minYear: f.year,
+                      myTags: orUndefined(f.myTags),
+                  },
         remote:
-            localOnly || remoteMissing
+            localOnly || remoteMissing || f.hideRemote
                 ? null
                 : {
                       artistIds: orUndefined(f.remoteArtistIds),
@@ -49,6 +52,14 @@ export const allQueryPart = (f: AllFilter): AllQueryPart => {
                       hasRating: f.hasRating,
                       maxYear: f.year,
                       minYear: f.year,
+                      ...(f.format || f.bitrate
+                          ? {
+                                _custom: {
+                                    ...(f.format ? { suffix: f.format } : {}),
+                                    ...(f.bitrate ? { bit_rate: f.bitrate } : {}),
+                                },
+                            }
+                          : {}),
                   },
     };
 };

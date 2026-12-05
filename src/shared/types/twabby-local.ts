@@ -19,6 +19,10 @@ export interface LocalAlbumRow {
 
 export interface LocalFacets {
     artists: { count: number; name: string }[];
+    /** Bitrates in kbps (as text), most common first. */
+    bitrates: { count: number; name: string }[];
+    /** File types (lower-case extensions: mp3, m4a…). */
+    formats: { count: number; name: string }[];
     genres: { count: number; name: string }[];
     keys: { count: number; name: string }[];
     myTags: { count: number; name: string }[];
@@ -28,8 +32,12 @@ export interface LocalFilter {
     albumIds?: string[];
     /** Track artist or album artist. */
     artists?: string[];
+    /** Bitrates in kbps. */
+    bitrates?: number[];
     /** Files under any of these folders (absolute paths). */
     folders?: string[];
+    /** File types (lower-case extensions). */
+    formats?: string[];
     genres?: string[];
     keys?: string[];
     maxBpm?: number;
@@ -55,7 +63,7 @@ export interface LocalImportResult {
     failed: string[];
     /** Where new files went. */
     folder: string;
-    /** The Apple Music playlist (new, or the one updated). */
+    /** The Apple Music playlist (new, or the one updated); empty when none was made. */
     id: string;
     reused: number;
 }

@@ -11,9 +11,16 @@ import { createWithEqualityFn } from 'zustand/traditional';
  */
 export interface AllFilter {
     artists?: string[];
+    /** One bitrate (kbps): Navidrome filters by one value. */
+    bitrate?: number;
     favorite?: boolean;
+    /** One file type (lower-case extension). */
+    format?: string;
     genres?: string[];
     hasRating?: boolean;
+    /** Library toggles: leave Navidrome or local files out. */
+    hideLocal?: boolean;
+    hideRemote?: boolean;
     keys?: string[];
     maxBpm?: number;
     minBpm?: number;
@@ -37,8 +44,12 @@ export interface PlaylistSort {
 /** Navidrome filters (field names match Feishin's album/song list queries). */
 export interface RemoteFilter {
     artistIds?: string[];
+    /** Tracks only: one bitrate (kbps), Navidrome's `bit_rate` field. */
+    bitrate?: number;
     compilation?: boolean;
     favorite?: boolean;
+    /** Tracks only: one file type, Navidrome's `suffix` field. */
+    format?: string;
     genreIds?: string[];
     hasRating?: boolean;
     isRecentlyPlayed?: boolean;
@@ -49,6 +60,9 @@ export interface RemoteFilter {
     /** Navidrome tag filters: tag name (e.g. "recordlabel") to tag value ids. */
     tags?: Record<string, string[]>;
 }
+
+/** Which library TWABBY opens with: the one used last, or always the same one. */
+export type StartupLibrary = 'last' | TwabbyLibrary;
 
 /** YabbyVille sticker filters for Album mode (remote albums only). */
 export interface StickerFilter {
@@ -66,12 +80,16 @@ interface TwabbyState {
     deleteSubset: (id: string) => void;
     /** Navidrome playlist ("serverId:id") -> the Apple Music playlist imported from it. */
     importedPlaylists: Record<string, string>;
+    /** Where imported (downloaded) tracks go: one of the local folders; null = the first. */
+    importFolder: null | string;
     /** Left column width in px, set by dragging its edge; null = the default. */
     leftWidth: null | number;
     library: TwabbyLibrary;
     linkImportedPlaylist: (remoteKey: string, localId: string) => void;
     /** Album-mode filters for the local library (genre, key, My Tags, year, BPM). */
     localFilter: LocalFilter;
+    /** The local library's display name. */
+    localName: string;
     /** Track-mode filters for the local library. */
     localTrackFilter: LocalFilter;
     markPlaylistPlayed: (serverId: string, id: string) => void;
@@ -96,6 +114,10 @@ interface TwabbyState {
     /** Choose a library; for 'local', optionally one of its subsets. */
     setLeftWidth: (width: null | number) => void;
     setLibrary: (library: TwabbyLibrary, subsetId?: null | string) => void;
+    /** Library preferences (Settings > Libraries). */
+    setLibraryPrefs: (
+        prefs: Partial<Pick<TwabbyState, 'importFolder' | 'localName' | 'startupLibrary'>>,
+    ) => void;
     setLocalFilter: (filter: LocalFilter | null) => void;
     setLocalTrackFilter: (filter: LocalFilter | null) => void;
     setMode: (mode: TwabbyMode) => void;
@@ -108,6 +130,7 @@ interface TwabbyState {
     setSelectedAlbum: (album: ItemRef | null) => void;
     setSelectedPlaylist: (playlist: ItemRef | null) => void;
     setStickerFilter: (filter: Partial<StickerFilter>) => void;
+    startupLibrary: StartupLibrary;
     stickerFilter: StickerFilter;
     /** The local subset in use (when library is 'local'), or null for all local files. */
     subsetId: null | string;
@@ -126,6 +149,7 @@ export const useTwabbyStore = createWithEqualityFn<TwabbyState>()(
                     subsets: state.subsets.filter((x) => x.id !== id),
                 })),
             importedPlaylists: {},
+            importFolder: null,
             leftWidth: null,
             library: 'remote',
             linkImportedPlaylist: (remoteKey, localId) =>
@@ -133,6 +157,7 @@ export const useTwabbyStore = createWithEqualityFn<TwabbyState>()(
                     importedPlaylists: { ...s.importedPlaylists, [remoteKey]: localId },
                 })),
             localFilter: {},
+            localName: 'Local',
             localTrackFilter: {},
             markPlaylistPlayed: (serverId, id) =>
                 set((state) => ({
@@ -168,6 +193,7 @@ export const useTwabbyStore = createWithEqualityFn<TwabbyState>()(
             setLeftWidth: (leftWidth) => set({ leftWidth }),
             setLibrary: (library, subsetId = null) =>
                 set({ library, subsetId: library === 'local' ? subsetId : null }),
+            setLibraryPrefs: (prefs) => set(prefs),
             setLocalFilter: (filter) =>
                 set((state) => ({
                     localFilter: filter ? { ...state.localFilter, ...filter } : {},
@@ -201,6 +227,7 @@ export const useTwabbyStore = createWithEqualityFn<TwabbyState>()(
                 set({ playlistEditor: null, selectedPlaylist }),
             setStickerFilter: (filter) =>
                 set((state) => ({ stickerFilter: { ...state.stickerFilter, ...filter } })),
+            startupLibrary: 'last',
             stickerFilter: { hasStickers: false, memberIds: [] },
             subsetId: null,
             subsets: [],
@@ -211,9 +238,11 @@ export const useTwabbyStore = createWithEqualityFn<TwabbyState>()(
                 allAlbumFilter: state.allAlbumFilter,
                 allTrackFilter: state.allTrackFilter,
                 importedPlaylists: state.importedPlaylists,
+                importFolder: state.importFolder,
                 leftWidth: state.leftWidth,
                 library: state.library,
                 localFilter: state.localFilter,
+                localName: state.localName,
                 localTrackFilter: state.localTrackFilter,
                 mode: state.mode,
                 playlistOwner: state.playlistOwner,
@@ -224,6 +253,7 @@ export const useTwabbyStore = createWithEqualityFn<TwabbyState>()(
                 rightWidths: state.rightWidths,
                 selectedAlbum: state.selectedAlbum,
                 selectedPlaylist: state.selectedPlaylist,
+                startupLibrary: state.startupLibrary,
                 stickerFilter: state.stickerFilter,
                 subsetId: state.subsetId,
                 subsets: state.subsets,
@@ -278,4 +308,13 @@ export const useRevealAlbumStore = createWithEqualityFn<{
 }>()((set) => ({
     album: null,
     reveal: (album) => set({ album }),
+}));
+
+/** The track selected in Album mode's Tracks panel (a click there, or the playbar's title). */
+export const useAlbumTrackSelectionStore = createWithEqualityFn<{
+    select: (songId: null | string) => void;
+    songId: null | string;
+}>()((set) => ({
+    select: (songId) => set({ songId }),
+    songId: null,
 }));

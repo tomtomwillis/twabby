@@ -1,3 +1,4 @@
+import { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import styles from './center-controls.module.css';
@@ -25,7 +26,8 @@ import { Stack } from '/@/shared/components/stack/stack';
 import { Text } from '/@/shared/components/text/text';
 import { PlayerRepeat, PlayerShuffle, PlayerStatus } from '/@/shared/types/types';
 
-export const CenterControls = () => {
+/** `lastButton` replaces the shuffle-all (play random) button at the end (TWABBY). */
+export const CenterControls = ({ lastButton }: { lastButton?: ReactNode } = {}) => {
     const skip = useSkipButtons();
 
     const isRadioActive = useIsRadioActive();
@@ -43,7 +45,7 @@ export const CenterControls = () => {
                         {skip?.enabled && <SkipForwardButton disabled={isRadioActive} />}
                         <NextButton disabled={isRadioActive} />
                         <RepeatButton disabled={isRadioActive} />
-                        <ShuffleAllButton disabled={isRadioActive} />
+                        {lastButton ?? <ShuffleAllButton disabled={isRadioActive} />}
                     </div>
                 </div>
             </>
@@ -62,7 +64,7 @@ export const CenterControls = () => {
                     {skip?.enabled && <SkipForwardButton />}
                     <NextButton />
                     <RepeatButton />
-                    <ShuffleAllButton />
+                    {lastButton ?? <ShuffleAllButton />}
                 </div>
             </div>
             <PlayerbarSlider />
@@ -312,7 +314,7 @@ const RepeatButton = ({ disabled }: { disabled?: boolean }) => {
     );
 };
 
-const ShuffleAllButton = ({ disabled }: { disabled?: boolean }) => {
+export const ShuffleAllButton = ({ disabled }: { disabled?: boolean }) => {
     const { t } = useTranslation();
     const buttonSize = useButtonSize();
 

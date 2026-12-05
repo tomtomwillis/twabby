@@ -1,0 +1,19 @@
+.root {
+    width: 100%;
+    max-width: 520px;
+    margin: 0 auto;
+}
+
+.logo {
+    width: 64px;
+    height: 64px;
+}
+
+.card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--theme-spacing-sm);
+    padding: var(--theme-spacing-md);
+    border: 1px solid alpha(var(--theme-colors-border), 0.6);
+    border-radius: var(--theme-radius-md);
+}

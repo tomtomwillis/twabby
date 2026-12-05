@@ -16,6 +16,7 @@ import { useAlbumListQuery } from '/@/renderer/twabby/filters/use-list-query';
 import { openLocalLibrarySettings } from '/@/renderer/twabby/local/local-library-settings';
 import { useLibraryServerId, useLocalStatus } from '/@/renderer/twabby/local/use-local-library';
 import { AlbumListContext } from '/@/renderer/twabby/modes/albums/album-list-context';
+import { ArtistHeader } from '/@/renderer/twabby/modes/albums/artist-header';
 import { useTwabbyPlay } from '/@/renderer/twabby/player/play-source';
 import { StickerOverlay } from '/@/renderer/twabby/stickers/sticker-overlay';
 import {
@@ -33,9 +34,12 @@ import { ItemListKey, Play } from '/@/shared/types/types';
 export const AlbumsCenter = () => (
     <AlbumListContext>
         <div className={styles.center}>
-            <Suspense fallback={<Spinner container />}>
-                <StickerAwareAlbumGrid />
-            </Suspense>
+            <ArtistHeader />
+            <div className={styles.grid}>
+                <Suspense fallback={<Spinner container />}>
+                    <StickerAwareAlbumGrid />
+                </Suspense>
+            </div>
         </div>
     </AlbumListContext>
 );

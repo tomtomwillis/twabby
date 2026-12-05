@@ -33,6 +33,24 @@
     flex-shrink: 0;
 }
 
+.header {
+    transition: background-color 0.15s ease;
+}
+
+.header-active {
+    background: alpha(var(--theme-colors-primary), 0.14);
+    box-shadow: inset 3px 0 0 var(--theme-colors-primary);
+}
+
+.active-pill {
+    padding: 1px 8px;
+    font-size: var(--theme-font-size-xs);
+    font-weight: 600;
+    color: var(--theme-colors-primary-contrast, #fff);
+    background: var(--theme-colors-primary);
+    border-radius: 999px;
+}
+
 .more-toggle {
     margin-top: var(--theme-spacing-xs);
     color: var(--theme-colors-foreground-muted);

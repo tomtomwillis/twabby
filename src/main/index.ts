@@ -432,6 +432,8 @@ const userDataPath = app.getPath('userData');
 if (isDevelopment) {
     const devUserDataPath = `${userDataPath}-dev`;
     app.setPath('userData', devUserDataPath);
+    // TWABBY: TWABBY_USER_DATA=<folder> runs on a fresh data folder (e.g. to try the first start).
+    if (process.env.TWABBY_USER_DATA) app.setPath('userData', process.env.TWABBY_USER_DATA);
 }
 
 const RESOURCES_PATH = app.isPackaged

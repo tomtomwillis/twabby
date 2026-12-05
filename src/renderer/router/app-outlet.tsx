@@ -7,6 +7,7 @@ import { isServerLock } from '/@/renderer/features/action-required/utils/window-
 import { AppRoute } from '/@/renderer/router/routes';
 import { useAuthStore, useAuthStoreActions } from '/@/renderer/store';
 import { ServerType } from '/@/shared/types/domain-types';
+import { TWABBY_LOCAL_SERVER_ID } from '/@/shared/types/twabby-local';
 
 export const AppOutlet = () => {
     const currentServer = useAuthStore(
@@ -35,8 +36,10 @@ export const AppOutlet = () => {
         return configuredUrl !== persistedUrl;
     }, [currentServer]);
 
+    // TWABBY: the local library's stand-in server (local-only use) has no credentials.
     const hasMissingCredentials = Boolean(
         currentServer &&
+        currentServer.id !== TWABBY_LOCAL_SERVER_ID &&
         (!currentServer.credential ||
             (currentServer.type === ServerType.NAVIDROME && !currentServer.ndCredential)),
     );

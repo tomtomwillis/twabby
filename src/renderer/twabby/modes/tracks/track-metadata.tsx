@@ -6,8 +6,18 @@ import { ReactNode, useMemo, useState } from 'react';
 import styles from './tracks.module.css';
 
 import { Placeholder } from '/@/renderer/twabby/components/panel';
+import { SourceBadge } from '/@/renderer/twabby/components/source-badge';
+import { bitrateLabel, formatLabel } from '/@/renderer/twabby/filters/format-filter';
 import { useLocalFacets } from '/@/renderer/twabby/local/use-local-library';
 import { useTrackPlaylists } from '/@/renderer/twabby/modes/playlists/use-playlists';
+import { MetaLink, MetaLinks, TagLinks } from '/@/renderer/twabby/nav/meta-link';
+import {
+    canFilterTracks,
+    filterTracks,
+    NAVIDROME_TAGS,
+    openAlbum,
+    showArtist,
+} from '/@/renderer/twabby/nav/navigate';
 import { useTrackSelectionStore, useTwabbyStore } from '/@/renderer/twabby/store/twabby.store';
 import { Autocomplete } from '/@/shared/components/autocomplete/autocomplete';
 import { Button } from '/@/shared/components/button/button';
@@ -78,6 +88,7 @@ export const TrackMetadata = ({ songs: given }: { songs?: Song[] }) => {
     const allLocal = songs.every(isLocalFile);
     return (
         <div className={styles.metadata}>
+            <SourceBadge serverIds={songs.map((s) => s._serverId)} />
             <Fields songs={songs} />
             {allLocal ? (
                 <Button
@@ -129,30 +140,235 @@ export const TrackTags = () => {
 const same = (values: ReactNode[]) =>
     values.every((v) => v === values[0]) ? values[0] : <i>mixed</i>;
 
+/** The file type as both libraries filter it: the extension (Navidrome's suffix). */
+const fileType = (s: Song) => (s.container || s.path?.split('.').pop() || '').toLowerCase() || null;
+
 const Fields = ({ songs }: { songs: Song[] }) => {
     const pick = (fn: (s: Song) => ReactNode) => same(songs.map(fn));
+    /** When every track has the same value, show it as link(s) built from the first. */
+    const linked = (text: (s: Song) => ReactNode, link: (s: Song) => ReactNode) => {
+        const value = pick(text);
+        return value === null ||
+            value === undefined ||
+            value === '' ||
+            !songs.every((x) => text(x) === value)
+            ? value
+            : link(songs[0]);
+    };
+    const first = songs[0];
     const rows: [string, ReactNode][] = [
         ['Selected', songs.length > 1 ? `${songs.length} tracks` : null],
         [
-            'Source',
-            pick((s) => (s._serverId === TWABBY_LOCAL_SERVER_ID ? 'Local file' : 'Navidrome')),
+            'Title',
+            songs.length === 1 && first.albumId ? (
+                <MetaLink
+                    onClick={() => openAlbum(first.albumId, first._serverId, first.id)}
+                    title="Show in its album"
+                >
+                    {first.name}
+                </MetaLink>
+            ) : (
+                pick((s) => s.name)
+            ),
         ],
-        ['Title', pick((s) => s.name)],
-        ['Artist', pick((s) => s.artistName)],
-        ['Album', pick((s) => s.album)],
-        ['Year', pick((s) => s.releaseYear)],
-        ['Genre', pick((s) => s.genres.map((g) => g.name).join(', '))],
-        ['BPM', pick((s) => s.bpm)],
-        ['Key', pick((s) => s.tags?.key?.join(', '))],
+        [
+            'Artist',
+            linked(
+                (s) => s.artistName,
+                (s) =>
+                    s.artists.length ? (
+                        <MetaLinks>
+                            {s.artists.map((a) => (
+                                <MetaLink
+                                    key={a.id}
+                                    onClick={() => showArtist(a.id, a.name)}
+                                    title={`Albums by ${a.name}`}
+                                >
+                                    {a.name}
+                                </MetaLink>
+                            ))}
+                        </MetaLinks>
+                    ) : (
+                        s.artistName
+                    ),
+            ),
+        ],
+        [
+            'Album',
+            linked(
+                (s) => s.album,
+                (s) =>
+                    s.albumId ? (
+                        <MetaLink
+                            onClick={() => openAlbum(s.albumId, s._serverId)}
+                            title="Show the album"
+                        >
+                            {s.album}
+                        </MetaLink>
+                    ) : (
+                        s.album
+                    ),
+            ),
+        ],
+        [
+            'Year',
+            linked(
+                (s) => s.releaseYear,
+                (s) => (
+                    <MetaLink
+                        onClick={() =>
+                            filterTracks({ kind: 'year', year: s.releaseYear! }, s._serverId)
+                        }
+                        title={`Tracks from ${s.releaseYear}`}
+                    >
+                        {s.releaseYear}
+                    </MetaLink>
+                ),
+            ),
+        ],
+        [
+            'Genre',
+            linked(
+                (s) => s.genres.map((g) => g.name).join(', '),
+                (s) => (
+                    <MetaLinks>
+                        {s.genres.map((g) => (
+                            <MetaLink
+                                key={g.id}
+                                onClick={() =>
+                                    filterTracks(
+                                        { id: g.id, kind: 'genre', name: g.name },
+                                        s._serverId,
+                                    )
+                                }
+                                title={`${g.name} tracks`}
+                            >
+                                {g.name}
+                            </MetaLink>
+                        ))}
+                    </MetaLinks>
+                ),
+            ),
+        ],
+        [
+            'BPM',
+            linked(
+                (s) => s.bpm,
+                (s) =>
+                    canFilterTracks('bpm', s._serverId) ? (
+                        <MetaLink
+                            onClick={() => filterTracks({ bpm: s.bpm!, kind: 'bpm' }, s._serverId)}
+                            title={`Tracks at ${s.bpm} BPM`}
+                        >
+                            {s.bpm}
+                        </MetaLink>
+                    ) : (
+                        s.bpm
+                    ),
+            ),
+        ],
+        [
+            'Key',
+            linked(
+                (s) => s.tags?.key?.join(', '),
+                (s) =>
+                    canFilterTracks('key', s._serverId) ? (
+                        <MetaLinks>
+                            {(s.tags?.key ?? []).map((k) => (
+                                <MetaLink
+                                    key={k}
+                                    onClick={() =>
+                                        filterTracks({ key: k, kind: 'key' }, s._serverId)
+                                    }
+                                    title={`Tracks in ${k}`}
+                                >
+                                    {k}
+                                </MetaLink>
+                            ))}
+                        </MetaLinks>
+                    ) : (
+                        s.tags?.key?.join(', ')
+                    ),
+            ),
+        ],
+        // Navidrome tags (MusicBrainz-tagged files): release ones open Album mode, others Track.
+        ...NAVIDROME_TAGS.map((t): [string, ReactNode] => [
+            t.label,
+            linked(
+                (s) =>
+                    s._serverId === TWABBY_LOCAL_SERVER_ID
+                        ? null
+                        : (s.tags?.[t.name] ?? []).join(', ') || null,
+                (s) => <TagLinks name={t.name} values={s.tags?.[t.name] ?? []} />,
+            ),
+        ]),
         ['Length', songs.length === 1 ? formatDuration(songs[0].duration) : null],
         [
             'Format',
-            pick((s) =>
-                [s.codec, s.bitRate ? `${s.bitRate} kbps` : null].filter(Boolean).join(' · '),
+            linked(
+                (s) => [fileType(s), s.bitRate].filter(Boolean).join(' · ') || null,
+                (s) => {
+                    const type = fileType(s);
+                    const parts = [
+                        type && (
+                            <MetaLink
+                                key="type"
+                                onClick={() =>
+                                    filterTracks({ format: type, kind: 'format' }, s._serverId)
+                                }
+                                title={`${formatLabel(type)} tracks`}
+                            >
+                                {formatLabel(type)}
+                            </MetaLink>
+                        ),
+                        s.bitRate ? (
+                            <MetaLink
+                                key="bitrate"
+                                onClick={() =>
+                                    filterTracks(
+                                        { bitrate: s.bitRate, kind: 'bitrate' },
+                                        s._serverId,
+                                    )
+                                }
+                                title={`Tracks at ${bitrateLabel(s.bitRate)}`}
+                            >
+                                {bitrateLabel(s.bitRate)}
+                            </MetaLink>
+                        ) : null,
+                    ].filter(Boolean);
+                    return (
+                        <span>
+                            {parts.map((p, i) => (
+                                <span key={i}>
+                                    {i > 0 && ' · '}
+                                    {p}
+                                </span>
+                            ))}
+                        </span>
+                    );
+                },
             ),
         ],
         ['Comment', pick((s) => s.comment)],
-        ['File', songs.length === 1 ? songs[0].path : null],
+        [
+            'File',
+            songs.length === 1 && first.path ? (
+                first._serverId === TWABBY_LOCAL_SERVER_ID ? (
+                    <MetaLink
+                        onClick={() =>
+                            window.api.utils
+                                .openItem(first.path!)
+                                .catch(() => toast.error({ message: 'File not found' }))
+                        }
+                        title="Show in Finder"
+                    >
+                        {first.path}
+                    </MetaLink>
+                ) : (
+                    first.path
+                )
+            ) : null,
+        ],
         ['Playlists', songs.length === 1 ? <InPlaylists song={songs[0]} /> : null],
     ];
     return (

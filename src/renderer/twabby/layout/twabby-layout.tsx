@@ -14,6 +14,7 @@ import { ShellHeader } from '/@/renderer/twabby/layout/shell-header';
 import { TrackHold } from '/@/renderer/twabby/layout/track-hold';
 import { useLinkInterceptor } from '/@/renderer/twabby/layout/use-link-interceptor';
 import { useTwabbyHistory } from '/@/renderer/twabby/layout/use-twabby-history';
+import { useLocalOnly } from '/@/renderer/twabby/local/local-only';
 import { useLocalStatus } from '/@/renderer/twabby/local/use-local-library';
 import { MODE_PANELS } from '/@/renderer/twabby/modes/mode-panels';
 import {
@@ -34,6 +35,19 @@ export const TwabbyLayout = () => {
     const rightWidth = useTwabbyStore((s) => s.rightWidths[mode]);
     useTwabbyHistory();
     useLocalStatus();
+
+    // Start in the library chosen in Settings > Libraries (unless it is "the last one used").
+    useEffect(() => {
+        const { setLibrary, startupLibrary } = useTwabbyStore.getState();
+        if (startupLibrary !== 'last') setLibrary(startupLibrary);
+    }, []);
+
+    // With no music server, only the local library can be shown.
+    const localOnly = useLocalOnly();
+    const library = useTwabbyStore((s) => s.library);
+    useEffect(() => {
+        if (localOnly && library !== 'local') useTwabbyStore.getState().setLibrary('local');
+    }, [library, localOnly]);
 
     useEffect(() => {
         useTwabbyShellStore.setState({ mounted: true });

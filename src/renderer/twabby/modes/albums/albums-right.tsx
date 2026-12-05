@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import clsx from 'clsx';
 import formatDuration from 'format-duration';
-import { ReactNode, useMemo, useState } from 'react';
+import { ReactNode, useEffect, useMemo, useState } from 'react';
 
 import styles from './albums.module.css';
 import { openLocalAlbumEditor } from './local-album-editor';
@@ -10,11 +10,15 @@ import { ItemImage } from '/@/renderer/components/item-image/item-image';
 import { albumQueries } from '/@/renderer/features/albums/api/album-api';
 import { usePlayerSong } from '/@/renderer/store/player.store';
 import { Panel, Placeholder } from '/@/renderer/twabby/components/panel';
+import { SourceBadge } from '/@/renderer/twabby/components/source-badge';
 import { useSongDrag } from '/@/renderer/twabby/drag/songs-dnd';
+import { openImportAlbum } from '/@/renderer/twabby/modes/playlists/import-playlist';
+import { MetaLink, MetaLinks, TagLinks } from '/@/renderer/twabby/nav/meta-link';
+import { filterTracks, NAVIDROME_TAGS, showArtist } from '/@/renderer/twabby/nav/navigate';
 import { useTwabbyPlay } from '/@/renderer/twabby/player/play-source';
 import { StickerBubble } from '/@/renderer/twabby/stickers/sticker-overlay';
 import { useStickerIndex } from '/@/renderer/twabby/stickers/use-stickers';
-import { useTwabbyStore } from '/@/renderer/twabby/store/twabby.store';
+import { useAlbumTrackSelectionStore, useTwabbyStore } from '/@/renderer/twabby/store/twabby.store';
 import { formatDateAbsolute, formatDurationString } from '/@/renderer/utils/format';
 import { ActionIcon } from '/@/shared/components/action-icon/action-icon';
 import { Button } from '/@/shared/components/button/button';
@@ -32,6 +36,12 @@ type Tab = 'Metadata' | 'Tracks';
 export const AlbumsRight = () => {
     const [tab, setTab] = useState<Tab>('Tracks');
     const selected = useTwabbyStore((s) => s.selectedAlbum);
+    const selectedSongId = useAlbumTrackSelectionStore((s) => s.songId);
+
+    // A track picked from elsewhere (the playbar's title): show it.
+    useEffect(() => {
+        if (selectedSongId) setTab('Tracks');
+    }, [selectedSongId]);
 
     const { data: album, isLoading } = useQuery({
         ...albumQueries.detail({
@@ -113,6 +123,17 @@ const AlbumHeader = ({ album }: { album: Album }) => {
                             variant={type === Play.NOW ? 'filled' : 'subtle'}
                         />
                     ))}
+                    {album._serverId !== TWABBY_LOCAL_SERVER_ID && (
+                        <ActionIcon
+                            disabled={!songs.length}
+                            icon="download"
+                            iconProps={{ size: 'sm' }}
+                            onClick={() => openImportAlbum(album)}
+                            size="xs"
+                            tooltip={{ label: 'Import to the local library' }}
+                            variant="subtle"
+                        />
+                    )}
                 </Group>
             </div>
         </div>
@@ -122,6 +143,7 @@ const AlbumHeader = ({ album }: { album: Album }) => {
 const TrackList = ({ album }: { album: Album }) => {
     const { playSongs } = useTwabbyPlay();
     const currentSong = usePlayerSong();
+    const { select, songId: selectedId } = useAlbumTrackSelectionStore();
     const songs = album.songs ?? [];
     const multiDisc = new Set(songs.map((s) => s.discNumber)).size > 1;
 
@@ -147,7 +169,9 @@ const TrackList = ({ album }: { album: Album }) => {
                         <TrackRow
                             album={album}
                             isPlaying={currentSong?.id === song.id}
+                            isSelected={selectedId === song.id}
                             onPlay={() => playFrom(song)}
+                            onSelect={() => select(song.id)}
                             song={song}
                         />
                     </li>
@@ -160,22 +184,33 @@ const TrackList = ({ album }: { album: Album }) => {
 const TrackRow = ({
     album,
     isPlaying,
+    isSelected,
     onPlay,
+    onSelect,
     song,
 }: {
     album: Album;
     isPlaying: boolean;
+    isSelected: boolean;
     onPlay: () => void;
+    onSelect: () => void;
     song: Song;
 }) => {
     const one = useMemo(() => [song], [song]);
     const { isDragging, ref } = useSongDrag<HTMLButtonElement>(one);
+
+    useEffect(() => {
+        if (isSelected) ref.current?.scrollIntoView({ block: 'nearest' });
+    }, [isSelected, ref]);
+
     return (
         <button
             className={clsx(styles.track, {
                 [styles.dragging]: isDragging,
                 [styles.playing]: isPlaying,
+                [styles.selected]: isSelected,
             })}
+            onClick={onSelect}
             onDoubleClick={onPlay}
             ref={ref}
             title="Double-click to play, drag to a playlist or the track hold"
@@ -195,13 +230,78 @@ const TrackRow = ({
 };
 
 const AlbumMetadata = ({ album }: { album: Album }) => {
+    const year = album.releaseYear ?? album.originalYear;
     const rows: [string, ReactNode][] = [
         ['Album', album.name],
-        ['Album artist', album.albumArtistName],
-        ['Year', album.releaseYear ?? album.originalYear],
-        ['Genres', album.genres.map((g) => g.name).join(', ')],
-        ['Label', album.recordLabels.join(', ')],
-        ['Release type', album.releaseTypes.join(', ') || album.releaseType],
+        [
+            'Album artist',
+            album.albumArtists.length ? (
+                <MetaLinks>
+                    {album.albumArtists.map((a) => (
+                        <MetaLink
+                            key={a.id}
+                            onClick={() => showArtist(a.id, a.name)}
+                            title={`Albums by ${a.name}`}
+                        >
+                            {a.name}
+                        </MetaLink>
+                    ))}
+                </MetaLinks>
+            ) : (
+                album.albumArtistName
+            ),
+        ],
+        [
+            'Year',
+            year ? (
+                <MetaLink
+                    onClick={() => filterTracks({ kind: 'year', year }, album._serverId)}
+                    title={`Tracks from ${year}`}
+                >
+                    {year}
+                </MetaLink>
+            ) : null,
+        ],
+        [
+            'Genres',
+            album.genres.length ? (
+                <MetaLinks>
+                    {album.genres.map((g) => (
+                        <MetaLink
+                            key={g.id}
+                            onClick={() =>
+                                filterTracks(
+                                    { id: g.id, kind: 'genre', name: g.name },
+                                    album._serverId,
+                                )
+                            }
+                            title={`${g.name} tracks`}
+                        >
+                            {g.name}
+                        </MetaLink>
+                    ))}
+                </MetaLinks>
+            ) : null,
+        ],
+        // Navidrome tags: release ones (label, type, country…) filter albums, others tracks.
+        ...NAVIDROME_TAGS.map((t): [string, ReactNode] => {
+            const values =
+                album.tags?.[t.name] ??
+                (t.name === 'recordlabel'
+                    ? album.recordLabels
+                    : t.name === 'releasetype'
+                      ? album.releaseTypes
+                      : []);
+            if (!values?.length) return [t.label, null];
+            return [
+                t.label,
+                album._serverId === TWABBY_LOCAL_SERVER_ID ? (
+                    values.join(', ')
+                ) : (
+                    <TagLinks name={t.name} values={values} />
+                ),
+            ];
+        }),
         ['Tracks', album.songCount],
         ['Duration', album.duration ? formatDurationString(album.duration) : null],
         ['Compilation', album.isCompilation ? 'Yes' : null],
@@ -209,13 +309,14 @@ const AlbumMetadata = ({ album }: { album: Album }) => {
         ['Plays', album.playCount],
         ['Rating', album.userRating ? '★'.repeat(album.userRating) : null],
         ['Comment', album.comment],
-        ...Object.entries(album.tags ?? {}).map(
-            ([key, values]) => [key, values.join(', ')] as [string, ReactNode],
-        ),
+        ...Object.entries(album.tags ?? {})
+            .filter(([key]) => key !== 'genre' && !NAVIDROME_TAGS.some((t) => t.name === key))
+            .map(([key, values]) => [key, values.join(', ')] as [string, ReactNode]),
     ];
 
     return (
         <div className={styles.metadata}>
+            <SourceBadge serverIds={[album._serverId]} />
             <dl>
                 {rows
                     .filter(([, value]) => value !== null && value !== undefined && value !== '')

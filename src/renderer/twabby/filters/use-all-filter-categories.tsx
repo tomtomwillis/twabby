@@ -5,6 +5,7 @@ import { artistsQueries } from '/@/renderer/features/artists/api/artists-api';
 import { genresQueries } from '/@/renderer/features/genres/api/genres-api';
 import { useCurrentServerId } from '/@/renderer/store';
 import { FilterCategory, FilterValue } from '/@/renderer/twabby/filters/filter-panel';
+import { formatCategories } from '/@/renderer/twabby/filters/format-filter';
 import { FilterKind } from '/@/renderer/twabby/filters/use-filter-categories';
 import { useLocalFacets } from '/@/renderer/twabby/local/use-local-library';
 import { AllFilter, useTwabbyStore } from '/@/renderer/twabby/store/twabby.store';
@@ -130,7 +131,25 @@ export const useAllFilterCategories = (kind: FilterKind) => {
                 })),
             }) as const;
 
+        // Library switches: on = shown. Turning one off is the filter; both off isn't allowed.
+        const library = (key: 'hideLocal' | 'hideRemote', label: string) => ({
+            active: Boolean(filter[key]),
+            checked: !filter[key],
+            key,
+            label,
+            onChange: (on: boolean) => {
+                const other = key === 'hideLocal' ? 'hideRemote' : 'hideLocal';
+                set({ [key]: on ? undefined : true, ...(on ? {} : { [other]: undefined }) });
+            },
+        });
+
         return [
+            {
+                key: 'library',
+                kind: 'toggles',
+                label: 'Library',
+                toggles: [library('hideRemote', 'Navidrome'), library('hideLocal', 'Local files')],
+            },
             {
                 extra: (
                     <span style={{ fontSize: 'var(--theme-font-size-xs)', opacity: 0.6 }}>
@@ -176,6 +195,15 @@ export const useAllFilterCategories = (kind: FilterKind) => {
                 onChange: ({ max, min }) => set({ maxBpm: max, minBpm: min }),
             },
             { ...localList('keys', 'Key (local)'), more: true },
+            ...(kind === 'track'
+                ? formatCategories({
+                      onBitrates: ([bitrate]) => set({ bitrate }),
+                      onFormats: ([format]) => set({ format }),
+                      selectedBitrates: filter.bitrate ? [filter.bitrate] : [],
+                      selectedFormats: filter.format ? [filter.format] : [],
+                      single: true,
+                  })
+                : []),
         ];
     }, [
         artistValues,
@@ -185,6 +213,7 @@ export const useAllFilterCategories = (kind: FilterKind) => {
         filter,
         genreValues,
         genres.isLoading,
+        kind,
         set,
     ]);
 

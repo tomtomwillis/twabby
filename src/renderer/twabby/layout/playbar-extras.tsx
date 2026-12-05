@@ -1,9 +1,12 @@
 import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 
 import styles from './playbar-extras.module.css';
+import { openVisualiserSettings } from './visualiser-settings';
 
+import { ShuffleAllButton } from '/@/renderer/features/player/components/center-controls';
 import { DlnaCastButton } from '/@/renderer/features/player/components/dlna-cast-button';
 import { DlnaVolumeButton } from '/@/renderer/features/player/components/dlna/volume-button';
+import { PlayerButton } from '/@/renderer/features/player/components/player-button';
 import { PlayerConfig } from '/@/renderer/features/player/components/player-config';
 import {
     AutoDJButton,
@@ -14,7 +17,7 @@ import {
     VolumeButton,
 } from '/@/renderer/features/player/components/right-controls';
 import { SleepTimerButton } from '/@/renderer/features/player/components/sleep-timer-button';
-import { usePlaybackType, usePlayerSong } from '/@/renderer/store';
+import { useButtonSize, usePlaybackType, usePlayerSong } from '/@/renderer/store';
 import {
     isSmart,
     usePlaylistActions,
@@ -23,6 +26,7 @@ import {
 import { ActionIcon } from '/@/shared/components/action-icon/action-icon';
 import { Flex } from '/@/shared/components/flex/flex';
 import { Group } from '/@/shared/components/group/group';
+import { Icon } from '/@/shared/components/icon/icon';
 import { Popover } from '/@/shared/components/popover/popover';
 import { TextInput } from '/@/shared/components/text-input/text-input';
 import { Text } from '/@/shared/components/text/text';
@@ -31,7 +35,10 @@ import { Playlist, Song } from '/@/shared/types/domain-types';
 import { TWABBY_LOCAL_SERVER_ID } from '/@/shared/types/twabby-local';
 import { PlayerType } from '/@/shared/types/types';
 
-/** TWABBY's playbar extras: one + popover for the less-used controls, then queue and volume. */
+/**
+ * TWABBY's playbar extras: player settings, one + popover for the less-used controls, then
+ * queue and volume.
+ */
 export const TwabbyRightControls = () => {
     const playbackType = usePlaybackType();
     return (
@@ -40,6 +47,7 @@ export const TwabbyRightControls = () => {
                 <AutoDJButton />
             </Group>
             <Group align="center" gap="xs" wrap="nowrap">
+                <PlayerConfig />
                 <MoreButton />
                 <QueueButton />
                 {playbackType === PlayerType.DLNA ? <DlnaVolumeButton /> : <VolumeButton />}
@@ -120,10 +128,46 @@ const MoreButton = () => {
                     <Row label="Cast">
                         <DlnaCastButton />
                     </Row>
-                    <Row label="Player settings">
-                        <PlayerConfig />
+                    <Row label="Play random">
+                        <ShuffleAllButton />
+                    </Row>
+                    <Row label="Visualiser">
+                        <ActionIcon
+                            icon="audioLines"
+                            iconProps={{ size: 'lg' }}
+                            onClick={() => {
+                                setOpened(false);
+                                openVisualiserSettings();
+                            }}
+                            size="sm"
+                            tooltip={{ label: 'Customise the visualiser', openDelay: 0 }}
+                            variant="subtle"
+                        />
                     </Row>
                 </div>
+            </Popover.Dropdown>
+        </Popover>
+    );
+};
+
+/** Transport-row button (in place of Feishin's play random): add the playing track to a playlist. */
+export const AddToPlaylistButton = () => {
+    const [opened, setOpened] = useState(false);
+    const song = usePlayerSong();
+    const buttonSize = useButtonSize();
+
+    return (
+        <Popover onChange={setOpened} opened={opened} position="top" withArrow>
+            <Popover.Target>
+                <PlayerButton
+                    icon={<Icon fill="default" icon="playlistAdd" size={buttonSize} />}
+                    isActive={opened}
+                    onClick={() => setOpened((o) => !o)}
+                    tooltip={{ label: 'Add to playlist', openDelay: 0 }}
+                    variant="tertiary"
+                />
+            </Popover.Target>
+            <Popover.Dropdown className={styles.dropdown} p="sm">
                 <AddToPlaylist song={song} />
             </Popover.Dropdown>
         </Popover>

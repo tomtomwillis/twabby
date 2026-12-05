@@ -44,11 +44,15 @@ export type FilterCategory = { more?: boolean } & (
           loading?: boolean;
           onChange: (selected: string[]) => void;
           selected: string[];
+          /** One value only, for sources that filter by a single value. */
+          single?: boolean;
           values: FilterValue[];
       }
 );
 
 export interface FilterToggle {
+    /** Whether it counts as a filter in place; default: when checked. */
+    active?: boolean;
     checked: boolean;
     key: string;
     label: string;
@@ -63,7 +67,7 @@ export interface FilterValue {
 
 /** How many filters a category has in place (each value, toggle or range counts once). */
 const activeIn = (c: FilterCategory) => {
-    if (c.kind === 'toggles') return c.toggles.filter((t) => t.checked).length;
+    if (c.kind === 'toggles') return c.toggles.filter((t) => t.active ?? t.checked).length;
     if (c.kind === 'range') return Number(Boolean(c.min || c.max));
     return c.selected.length;
 };
@@ -111,17 +115,34 @@ export const FilterPanel = ({
 
     return (
         <div className={styles.root}>
-            <Group justify="space-between" px="md" py="xs">
-                <Group gap={6}>
+            <Group
+                className={clsx(styles.header, { [styles.headerActive]: active > 0 })}
+                justify="space-between"
+                px="md"
+                py="xs"
+            >
+                <Group gap={8}>
                     <Text fw={600} size="sm">
                         Filter
                     </Text>
-                    <Text c={active ? undefined : 'dimmed'} size="xs">
-                        {active ? `${active} active` : 'none active'}
-                    </Text>
+                    {active ? (
+                        <span className={styles.activePill}>
+                            {active} {active === 1 ? 'filter' : 'filters'} on
+                        </span>
+                    ) : (
+                        <Text c="dimmed" size="xs">
+                            none active
+                        </Text>
+                    )}
                 </Group>
-                <Button disabled={!active} onClick={onClear} size="compact-xs" variant="subtle">
-                    Clear
+                <Button
+                    disabled={!active}
+                    leftSection={active ? <Icon icon="x" /> : undefined}
+                    onClick={onClear}
+                    size="compact-xs"
+                    variant={active ? 'light' : 'subtle'}
+                >
+                    {active ? 'Clear all' : 'Clear'}
                 </Button>
             </Group>
             <div className={styles.columns}>
@@ -224,7 +245,11 @@ const Values = ({ category }: { category: Extract<FilterCategory, { kind: 'value
 
     const toggle = (value: string) =>
         onChange(
-            selected.includes(value) ? selected.filter((v) => v !== value) : [...selected, value],
+            selected.includes(value)
+                ? selected.filter((v) => v !== value)
+                : category.single
+                  ? [value]
+                  : [...selected, value],
         );
 
     return (

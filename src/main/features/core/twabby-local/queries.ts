@@ -53,6 +53,9 @@ const ftsQuery = (search: string) =>
 
 const placeholders = (n: number) => Array(n).fill('?').join(', ');
 
+/** A track's file type: the lower-case extension of its path (what Navidrome calls suffix). */
+const EXTENSION = "lower(substr(path, length(rtrim(path, replace(path, '.', ''))) + 1))";
+
 const where = (f: LocalFilter, kind: 'album' | 'track') => {
     const clauses: string[] = [];
     const params: SQLInputValue[] = [];
@@ -102,6 +105,12 @@ const where = (f: LocalFilter, kind: 'album' | 'track') => {
     if (f.minBpm) inTracks('bpm >= ?', [f.minBpm]);
     if (f.maxBpm) inTracks('bpm <= ?', [f.maxBpm]);
     if (f.keys?.length) inTracks(`musical_key IN (${placeholders(f.keys.length)})`, f.keys);
+    if (f.formats?.length) {
+        inTracks(`${EXTENSION} IN (${placeholders(f.formats.length)})`, f.formats);
+    }
+    if (f.bitrates?.length) {
+        inTracks(`bitrate IN (${placeholders(f.bitrates.length)})`, f.bitrates);
+    }
     if (f.folders?.length) {
         // Prefix match on the path; LIKE wildcards in folder names are escaped.
         const like = f.folders.map(
@@ -194,6 +203,18 @@ export const facets = (db: DatabaseSync): LocalFacets => ({
         .prepare(
             `SELECT artist AS name, COUNT(*) AS count FROM tracks
              WHERE artist IS NOT NULL GROUP BY artist ORDER BY artist COLLATE NOCASE`,
+        )
+        .all() as { count: number; name: string }[],
+    bitrates: db
+        .prepare(
+            `SELECT CAST(bitrate AS TEXT) AS name, COUNT(*) AS count FROM tracks
+             WHERE bitrate IS NOT NULL AND bitrate > 0 GROUP BY bitrate ORDER BY count DESC`,
+        )
+        .all() as { count: number; name: string }[],
+    formats: db
+        .prepare(
+            `SELECT ${EXTENSION} AS name, COUNT(*) AS count FROM tracks
+             GROUP BY name ORDER BY count DESC`,
         )
         .all() as { count: number; name: string }[],
     genres: facet(db, 'genres'),

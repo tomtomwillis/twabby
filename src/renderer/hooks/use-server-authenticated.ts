@@ -11,6 +11,7 @@ import { AppRoute } from '/@/renderer/router/routes';
 import { getServerById, useAuthStoreActions, useCurrentServerId } from '/@/renderer/store';
 import { logger } from '/@/renderer/utils/logger';
 import { toast } from '/@/shared/components/toast/toast';
+import { TWABBY_LOCAL_SERVER_ID } from '/@/shared/types/twabby-local';
 import { AuthState } from '/@/shared/types/types';
 
 const localSettings = isElectron() ? window.api.localSettings : null;
@@ -336,6 +337,13 @@ export const useServerAuthenticated = () => {
                 reason: 'No server selected',
             });
             setReady(AuthState.INVALID);
+            return;
+        }
+
+        // TWABBY: local-only use (the local library's stand-in server) has nothing to log in to.
+        if (serverId === TWABBY_LOCAL_SERVER_ID) {
+            priorServerId.current = serverId;
+            setReady(AuthState.VALID);
             return;
         }
 

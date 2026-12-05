@@ -7,32 +7,13 @@ import { useCurrentServerId } from '/@/renderer/store';
 import { usePlayerSong } from '/@/renderer/store/player.store';
 import { TWABBY_ALL_SERVER_ID } from '/@/renderer/twabby/all/all-controller';
 import { useLibraryServerId } from '/@/renderer/twabby/local/use-local-library';
-import { useRevealAlbumStore, useTwabbyStore } from '/@/renderer/twabby/store/twabby.store';
+import { showArtist } from '/@/renderer/twabby/nav/navigate';
+import {
+    useAlbumTrackSelectionStore,
+    useRevealAlbumStore,
+    useTwabbyStore,
+} from '/@/renderer/twabby/store/twabby.store';
 import { TWABBY_LOCAL_SERVER_ID } from '/@/shared/types/twabby-local';
-
-/**
- * Filter the album grid by an artist, in the filter panel of the library that has them (local
- * artist ids are "local-artist:<name>"). In All, by name, with the Navidrome id when there is one.
- */
-const showArtist = (artistId: string, label: string) => {
-    const store = useTwabbyStore.getState();
-    const localName = artistId.startsWith('local-artist:')
-        ? artistId.slice('local-artist:'.length)
-        : null;
-    if (store.library === 'all') {
-        store.setAllAlbumFilter({
-            artists: [localName ?? label],
-            remoteArtistIds: localName ? undefined : [artistId],
-        });
-    } else if (localName) {
-        store.setLibrary('local');
-        store.setLocalFilter({ artists: [localName] });
-    } else {
-        store.setLibrary('remote');
-        store.setRemoteAlbumFilter({ artistIds: [artistId] });
-    }
-    store.setMode('albums');
-};
 
 const ARTIST_ROUTES = [AppRoute.LIBRARY_ALBUM_ARTISTS_DETAIL, AppRoute.LIBRARY_ARTISTS_DETAIL];
 
@@ -40,6 +21,7 @@ const ARTIST_ROUTES = [AppRoute.LIBRARY_ALBUM_ARTISTS_DETAIL, AppRoute.LIBRARY_A
  * Feishin components (album cards, the now-playing title, ...) contain links to Feishin's own
  * pages. Inside the TWABBY shell we keep the user here instead:
  * - album link  -> show that album in Album mode
+ * - the playbar's track title -> show its album and select the track in the Tracks panel
  * - artist link -> filter the album grid by that artist
  * - any other in-app link -> ignored
  * Runs in the capture phase so React Router's <Link> sees `defaultPrevented` and doesn't navigate.
@@ -49,7 +31,8 @@ export const useLinkInterceptor = () => {
     // everything else -> the library selected in the dropdown.
     const libraryServerId = useLibraryServerId();
     const remoteServerId = useCurrentServerId();
-    const playingServerId = usePlayerSong()?._serverId;
+    const playingSong = usePlayerSong();
+    const playingServerId = playingSong?._serverId;
 
     return useCallback(
         (e: MouseEvent<HTMLElement>) => {
@@ -60,7 +43,16 @@ export const useLinkInterceptor = () => {
             e.preventDefault();
             const path = href.slice(1).split('?')[0];
 
-            const album = matchPath(AppRoute.LIBRARY_ALBUMS_DETAIL, path);
+            // The playbar's title links to Feishin's Now Playing page: open the album instead.
+            const isPlayingTitle =
+                Boolean(anchor.closest('#player-bar')) &&
+                Boolean(matchPath(AppRoute.NOW_PLAYING, path)) &&
+                Boolean(playingSong?.albumId);
+            if (isPlayingTitle) useAlbumTrackSelectionStore.getState().select(playingSong!.id);
+
+            const album = isPlayingTitle
+                ? { params: { albumId: playingSong!.albumId } }
+                : matchPath(AppRoute.LIBRARY_ALBUMS_DETAIL, path);
             if (album?.params.albumId) {
                 // One update, so it is one Back/Forward step.
                 const albumId = album.params.albumId;
@@ -106,6 +98,6 @@ export const useLinkInterceptor = () => {
                 }
             }
         },
-        [libraryServerId, playingServerId, remoteServerId],
+        [libraryServerId, playingServerId, playingSong, remoteServerId],
     );
 };

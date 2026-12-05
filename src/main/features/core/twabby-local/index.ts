@@ -508,9 +508,10 @@ const waitForScan = async () => {
 };
 
 /**
- * Bring a server playlist into the local library: each track is reused when the library already
- * has it, else its original file is downloaded to <first library folder>/<Artist>/<Album>/.
- * Then the library is rescanned and an Apple Music playlist is made with the files, in order.
+ * Bring server tracks (a playlist or an album) into the local library: each track is reused when
+ * the library already has it, else its original file is downloaded to
+ * <first library folder>/<Artist>/<Album>/. Then the library is rescanned and, for a playlist,
+ * an Apple Music playlist is made with the files, in order.
  */
 ipcMain.handle(
     'twabby-local-import-playlist',
@@ -520,12 +521,15 @@ ipcMain.handle(
             description?: string;
             /** Update this Apple Music playlist instead: add only the tracks it lacks. */
             into?: string;
-            name: string;
+            /** The new Apple Music playlist's name. Without it (and `into`), no playlist is made. */
+            name?: string;
+            /** Where new files go: one of the library folders (default: the first). */
+            root?: string;
             tracks: LocalImportTrack[];
         },
     ): Promise<LocalImportResult> => {
-        const root = status.folders[0];
-        if (!root) throw new Error('Add a local music folder first (Local library settings).');
+        const root = job.root && status.folders.includes(job.root) ? job.root : status.folders[0];
+        if (!root) throw new Error('Add a local music folder first (Settings > Libraries).');
         const progress = (p: LocalImportProgress) => {
             if (!e.sender.isDestroyed()) e.sender.send('twabby-local-import-progress', p);
         };
@@ -604,11 +608,19 @@ ipcMain.handle(
         scan();
         await waitForScan();
 
-        progress({ done, phase: 'playlist', total });
         const found = paths.filter((p): p is string => Boolean(p));
+        if (!job.into && !job.name) {
+            log.info('[twabby-local] imported tracks', {
+                downloaded,
+                failed: failed.length,
+                reused,
+            });
+            return { added: 0, downloaded, failed, folder: root, id: '', reused };
+        }
+        progress({ done, phase: 'playlist', total });
         // When updating, add each missing file once.
         const files = job.into ? [...new Set(found)] : found;
-        const id = job.into ?? (await appleMusic.createPlaylist(job.name, job.description));
+        const id = job.into ?? (await appleMusic.createPlaylist(job.name ?? '', job.description));
         for (let i = 0; i < files.length; i += 25) {
             await appleMusic.editPlaylist({
                 before: null,

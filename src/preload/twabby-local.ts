@@ -29,11 +29,15 @@ export const twabbyLocal = {
     editPlaylist: (edit: LocalPlaylistEdit): Promise<{ imported: number }> =>
         ipcRenderer.invoke('twabby-local-playlist-edit', edit),
     facets: (): Promise<LocalFacets> => ipcRenderer.invoke('twabby-local-facets'),
-    /** Download server tracks into the local library and make an Apple Music playlist of them. */
+    /**
+     * Download server tracks into the local library and, given a name (or `into`), make an
+     * Apple Music playlist of them.
+     */
     importPlaylist: (job: {
         description?: string;
         into?: string;
-        name: string;
+        name?: string;
+        root?: string;
         tracks: LocalImportTrack[];
     }): Promise<LocalImportResult> => ipcRenderer.invoke('twabby-local-import-playlist', job),
     onImportProgress: (cb: (p: LocalImportProgress) => void) => {
