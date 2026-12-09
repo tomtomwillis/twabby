@@ -11,7 +11,10 @@ import { TWABBY_ALL_SERVER_ID } from '/@/renderer/twabby/all/all-controller';
 import { Panel, Placeholder } from '/@/renderer/twabby/components/panel';
 import { canDropAsSongs, resolveDroppedSongs } from '/@/renderer/twabby/drag/songs-dnd';
 import { useLibraryServerId } from '/@/renderer/twabby/local/use-local-library';
-import { openImportPlaylist } from '/@/renderer/twabby/modes/playlists/import-playlist';
+import {
+    openImportPlaylist,
+    useImportedCopy,
+} from '/@/renderer/twabby/modes/playlists/import-playlist';
 import { PlaylistEditor } from '/@/renderer/twabby/modes/playlists/playlist-editor';
 import {
     isSmart,
@@ -44,8 +47,6 @@ export const PlaylistsCenter = () => {
     const editor = useTwabbyStore((s) => s.playlistEditor);
     const setEditor = useTwabbyStore((s) => s.setPlaylistEditor);
     const playedAtStore = useTwabbyStore((s) => s.playlistPlayedAt);
-    const imported = useTwabbyStore((s) => s.importedPlaylists);
-    const { data: localPlaylists } = usePlaylistList(TWABBY_LOCAL_SERVER_ID);
     // In All, a playlist from either library.
     const ref =
         selected && (serverId === TWABBY_ALL_SERVER_ID || selected.serverId === serverId)
@@ -55,6 +56,7 @@ export const PlaylistsCenter = () => {
     const playlist = playlists?.find((p) => p.id === ref?.id);
     const { data: songs, isLoading } = usePlaylistSongs(ref);
     const actions = usePlaylistActions(ref);
+    const { copy: localCopy } = useImportedCopy(ref, playlist);
     const { playSongs } = useTwabbyPlay();
     const readOnly = isSmart(playlist);
     // Local playlists are Apple Music playlists, which may also hold streaming-only tracks.
@@ -79,13 +81,6 @@ export const PlaylistsCenter = () => {
         playedAtStore[playlistKey(ref)] ?? 0,
         (playlist as (Playlist & { playedAt?: number }) | undefined)?.playedAt ?? 0,
     );
-    // A Navidrome playlist imported before: its Apple Music copy (linked at import, or, for
-    // imports made before links were kept, the Apple Music playlist with the same name).
-    const localCopy =
-        ref.serverId !== TWABBY_LOCAL_SERVER_ID && playlist
-            ? (localPlaylists?.find((p) => p.id === imported[playlistKey(ref)]) ??
-              localPlaylists?.find((p) => p.name === playlist.name))
-            : undefined;
     const changedAt = Date.parse(playlist?.updatedAt ?? '') || 0;
     const day = (ms: number) => new Date(ms).toLocaleDateString(undefined, { dateStyle: 'medium' });
     const facts = [

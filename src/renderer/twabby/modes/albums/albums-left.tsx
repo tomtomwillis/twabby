@@ -1,9 +1,9 @@
 import styles from './albums.module.css';
 
 import { ListRefreshButton } from '/@/renderer/features/shared/components/list-refresh-button';
-import { ListSearchInput } from '/@/renderer/features/shared/components/list-search-input';
 import { ListSortByDropdown } from '/@/renderer/features/shared/components/list-sort-by-dropdown';
 import { ListSortOrderToggleButton } from '/@/renderer/features/shared/components/list-sort-order-toggle-button';
+import { TwabbySearchInput } from '/@/renderer/twabby/filters/search';
 import { AlbumListContext } from '/@/renderer/twabby/modes/albums/album-list-context';
 import { LibraryFilters } from '/@/renderer/twabby/modes/shared-filters';
 import { Group } from '/@/shared/components/group/group';
@@ -21,7 +21,7 @@ export const AlbumsLeft = () => (
 const AlbumsLeftContent = () => (
     <div className={styles.left}>
         <div className={styles.leftControls}>
-            <ListSearchInput />
+            <TwabbySearchInput />
             <Group gap="xs" wrap="nowrap">
                 <Text isMuted size="xs">
                     Sort

@@ -26,8 +26,16 @@
 }
 
 .center {
+    display: flex;
+    flex-direction: column;
     height: 100%;
     padding: var(--theme-spacing-sm) var(--theme-spacing-md) 0;
+}
+
+.table {
+    position: relative;
+    flex: 1;
+    min-height: 0;
 }
 
 .playlists {

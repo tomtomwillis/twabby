@@ -235,3 +235,12 @@
     background: rgb(74 144 217 / 90%);
 }
 
+
+.artist-link {
+    cursor: pointer;
+
+    &:hover {
+        color: var(--theme-colors-foreground);
+        text-decoration: underline;
+    }
+}

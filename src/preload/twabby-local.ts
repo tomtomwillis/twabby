@@ -8,6 +8,7 @@ import type {
     LocalListQuery,
     LocalPlaylistEdit,
     LocalPlaylistEntry,
+    LocalPlaylistFolder,
     LocalPlaylistRow,
     LocalTrackRow,
 } from '/@/shared/types/twabby-local';
@@ -33,8 +34,12 @@ export const twabbyLocal = {
      * Download server tracks into the local library and, given a name (or `into`), make an
      * Apple Music playlist of them.
      */
+    /** How many of these server tracks the local library already has. */
+    importCheck: (job: { root?: string; tracks: LocalImportTrack[] }): Promise<{ local: number }> =>
+        ipcRenderer.invoke('twabby-local-import-check', job),
     importPlaylist: (job: {
         description?: string;
+        folder?: null | string;
         into?: string;
         name?: string;
         root?: string;
@@ -50,6 +55,9 @@ export const twabbyLocal = {
     pickFolders: (): Promise<string[]> => ipcRenderer.invoke('twabby-local-pick-folders'),
     playlist: (id: string): Promise<{ entries: LocalPlaylistEntry[]; total: number }> =>
         ipcRenderer.invoke('twabby-local-playlist', id),
+    /** Apple Music playlist folders. */
+    playlistFolders: (): Promise<LocalPlaylistFolder[]> =>
+        ipcRenderer.invoke('twabby-local-playlist-folders'),
     playlists: (fresh?: boolean): Promise<LocalPlaylistRow[]> =>
         ipcRenderer.invoke('twabby-local-playlists', fresh),
     /** For each track id, the ids of the Apple Music playlists holding it. */

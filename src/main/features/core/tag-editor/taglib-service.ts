@@ -107,6 +107,29 @@ const mapWithConcurrency = async <T>(
 };
 
 /**
+ * Embeds a front cover in the file when it has no picture yet. `getCover` is only called when
+ * one is needed; returns whether a cover was written.
+ */
+export async function embedCoverIfMissing(
+    filePath: string,
+    getCover: () => Promise<null | { bytes: Uint8Array; mimeType: string }>,
+): Promise<boolean> {
+    const taglib = await getTagLib();
+    const file = await taglib.open(filePath);
+    try {
+        if (file.getPictures().length > 0) return false;
+    } finally {
+        file.dispose();
+    }
+    const cover = await getCover();
+    if (!cover) return false;
+    await taglib.edit(filePath, (f) => {
+        f.addPicture({ data: cover.bytes, mimeType: cover.mimeType, type: 'FrontCover' });
+    });
+    return true;
+}
+
+/**
  * Reads all tags and artwork from a batch of audio files via taglib-wasm.
  * Returns every tag present on disk — not limited to any known-field list.
  * Values that differ across files are merged to `null` and shown as "(Multiple Values)" in the editor.

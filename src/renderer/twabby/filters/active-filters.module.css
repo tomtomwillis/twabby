@@ -1,0 +1,68 @@
+.bar {
+    display: flex;
+    flex: 0 0 auto;
+    gap: var(--theme-spacing-sm);
+    align-items: flex-start;
+    padding: 6px var(--theme-spacing-sm);
+    margin-bottom: var(--theme-spacing-sm);
+    background: alpha(var(--theme-colors-primary), 0.1);
+    border-radius: var(--theme-radius-md, 6px);
+    box-shadow: inset 3px 0 0 var(--theme-colors-primary);
+}
+
+.title {
+    flex: 0 0 auto;
+    padding-top: 2px;
+    font-size: var(--theme-font-size-xs);
+    font-weight: 600;
+    color: var(--theme-colors-foreground-muted);
+}
+
+.chips {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    gap: 4px;
+    min-width: 0;
+    max-height: 4.5rem;
+    overflow-y: auto;
+}
+
+.chip {
+    display: inline-flex;
+    gap: 2px;
+    align-items: center;
+    max-width: 100%;
+    padding: 1px 2px 1px 8px;
+    font-size: var(--theme-font-size-xs);
+    background: alpha(var(--theme-colors-primary), 0.22);
+    border-radius: 999px;
+}
+
+.chip-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.chip-remove {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    padding: 0;
+    color: inherit;
+    cursor: pointer;
+    background: none;
+    border: none;
+    border-radius: 50%;
+
+    &:hover {
+        background: alpha(var(--theme-colors-foreground), 0.15);
+    }
+}
+
+.clear {
+    flex: 0 0 auto;
+}

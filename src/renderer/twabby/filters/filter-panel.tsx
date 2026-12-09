@@ -82,9 +82,12 @@ export const countActive = (categories: FilterCategory[]) =>
 export const FilterPanel = ({
     categories,
     onClear,
+    search,
 }: {
     categories: FilterCategory[];
     onClear: () => void;
+    /** The search term, which counts as one filter. */
+    search?: string;
 }) => {
     const [chosen, setChosen] = useState<string>();
     const [showMore, setShowMore] = useState(false);
@@ -92,7 +95,7 @@ export const FilterPanel = ({
     const more = categories.filter((c) => c.more);
     const visible = showMore ? categories : main;
     const current = visible.find((c) => c.key === chosen) ?? visible[0];
-    const active = countActive(categories);
+    const active = countActive(categories) + (search ? 1 : 0);
     const activeMore = countActive(more);
 
     const navButton = (c: FilterCategory) => {

@@ -12,6 +12,7 @@ import { TWABBY_ALL_SERVER_ID } from '/@/renderer/twabby/all/all-controller';
 import { Panel, Placeholder } from '/@/renderer/twabby/components/panel';
 import { useSongDrag } from '/@/renderer/twabby/drag/songs-dnd';
 import { useLibraryServerId } from '/@/renderer/twabby/local/use-local-library';
+import { ImportTab } from '/@/renderer/twabby/modes/playlists/import-tab';
 import { profileOf, rank } from '/@/renderer/twabby/modes/playlists/suggest';
 import {
     isSmart,
@@ -32,7 +33,7 @@ import { Song, SongListSort, SortOrder } from '/@/shared/types/domain-types';
 import { TWABBY_LOCAL_SERVER_ID } from '/@/shared/types/twabby-local';
 import { Play } from '/@/shared/types/types';
 
-type Tab = 'Metadata' | 'Search' | 'Suggested';
+type Tab = 'Add' | 'Import' | 'Metadata' | 'Suggested';
 
 /** "Add to": find tracks in the same library, or get suggestions that fit the playlist. */
 export const PlaylistsRight = () => {
@@ -67,16 +68,18 @@ export const PlaylistsRight = () => {
         <Panel
             title={
                 <SegmentedControl
-                    data={['Suggested', 'Search', 'Metadata']}
+                    data={['Suggested', 'Add', 'Metadata', 'Import']}
                     onChange={(v) => setTab(v as Tab)}
                     size="xs"
                     value={tab}
                 />
             }
         >
-            {tab === 'Metadata' ? (
+            {tab === 'Import' ? (
+                <ImportTab playlist={playlist} playlistRef={ref} songs={songs} />
+            ) : tab === 'Metadata' ? (
                 <TrackMetadata songs={selectedSongs} />
-            ) : tab === 'Search' ? (
+            ) : tab === 'Add' ? (
                 <SearchTab add={add} inPlaylist={inPlaylist} serverId={libraryId} />
             ) : ref ? (
                 <SuggestedTab

@@ -219,13 +219,52 @@ export const editPlaylist = async (edit: LocalPlaylistEdit): Promise<{ imported:
     }
 };
 
-export const createPlaylist = (name: string, description?: string) =>
+/**
+ * Makes a playlist at the top level, or inside the folder playlist `folder` (persistent ID).
+ * Music's source has no usable `folderPlaylists` element, so folders are found among its
+ * playlists. If Music won't make it inside the folder, it is made at the top level and moved.
+ */
+export const createPlaylist = (name: string, description?: string, folder?: null | string) =>
     run<string>(
-        `const p = m.make({ new: 'userPlaylist', withProperties: { name: arg.name } });
+        `let f = null;
+         if (arg.folder) {
+             const hit = src.playlists.whose({ persistentID: arg.folder });
+             if (hit.length && hit[0].class() === 'folderPlaylist') f = hit[0];
+         }
+         let p;
+         if (f) {
+             try {
+                 p = m.make({ new: 'userPlaylist', at: f, withProperties: { name: arg.name } });
+             } catch (e) {
+                 p = m.make({ new: 'userPlaylist', withProperties: { name: arg.name } });
+                 try { m.move(p, { to: f }); } catch (e2) {}
+             }
+         } else {
+             p = m.make({ new: 'userPlaylist', withProperties: { name: arg.name } });
+         }
          if (arg.description) { try { p.description = arg.description; } catch (e) {} }
          return JSON.stringify(p.persistentID());`,
-        { description, name },
+        { description, folder: folder ?? null, name },
     );
+
+/** Playlist folders, with their parents in the path ("Parent / Child"), sorted by path. */
+export const listFolders = () =>
+    run<{ id: string; path: string }[]>(`
+        const ps = src.playlists;
+        const classes = ps.class(), ids = ps.persistentID(), names = ps.name();
+        const out = [];
+        for (let i = 0; i < ids.length; i++) {
+            if (classes[i] !== 'folderPlaylist') continue;
+            const parts = [names[i]];
+            try {
+                let p = ps[i].parent;
+                for (let d = 0; d < 10 && p.exists(); d++) { parts.unshift(p.name()); p = p.parent; }
+            } catch (e) {}
+            out.push({ id: ids[i], path: parts.join(' / ') });
+        }
+        out.sort((a, b) => a.path.localeCompare(b.path));
+        return JSON.stringify(out);
+    `);
 
 export const renamePlaylist = (id: string, name: string) =>
     run<boolean>(`pl(arg.id).name = arg.name; return 'true';`, { id, name });

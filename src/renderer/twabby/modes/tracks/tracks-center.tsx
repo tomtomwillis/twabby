@@ -17,6 +17,7 @@ import { Placeholder } from '/@/renderer/twabby/components/panel';
 import { useTrackListQuery } from '/@/renderer/twabby/filters/use-list-query';
 import { openLocalLibrarySettings } from '/@/renderer/twabby/local/local-library-settings';
 import { useLibraryServerId, useLocalStatus } from '/@/renderer/twabby/local/use-local-library';
+import { LibraryActiveFilters } from '/@/renderer/twabby/modes/shared-filters';
 import { TrackListContext } from '/@/renderer/twabby/modes/tracks/track-list-context';
 import { useTrackSelectionStore, useTwabbyStore } from '/@/renderer/twabby/store/twabby.store';
 import { Button } from '/@/shared/components/button/button';
@@ -27,9 +28,12 @@ import { ItemListKey } from '/@/shared/types/types';
 export const TracksCenter = () => (
     <TrackListContext>
         <div className={styles.center}>
-            <Suspense fallback={<Spinner container />}>
-                <TrackTable />
-            </Suspense>
+            <LibraryActiveFilters kind="track" />
+            <div className={styles.table}>
+                <Suspense fallback={<Spinner container />}>
+                    <TrackTable />
+                </Suspense>
+            </div>
         </div>
     </TrackListContext>
 );

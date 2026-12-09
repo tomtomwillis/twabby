@@ -1,9 +1,9 @@
 import styles from './tracks.module.css';
 
 import { ListRefreshButton } from '/@/renderer/features/shared/components/list-refresh-button';
-import { ListSearchInput } from '/@/renderer/features/shared/components/list-search-input';
 import { ListSortByDropdown } from '/@/renderer/features/shared/components/list-sort-by-dropdown';
 import { ListSortOrderToggleButton } from '/@/renderer/features/shared/components/list-sort-order-toggle-button';
+import { TwabbySearchInput } from '/@/renderer/twabby/filters/search';
 import { LibraryFilters } from '/@/renderer/twabby/modes/shared-filters';
 import { TrackListContext } from '/@/renderer/twabby/modes/tracks/track-list-context';
 import { Button } from '/@/shared/components/button/button';
@@ -23,19 +23,7 @@ const TracksLeftContent = () => {
     return (
         <div className={styles.left}>
             <div className={styles.leftControls}>
-                <Group gap="xs" wrap="nowrap">
-                    <div style={{ flex: 1 }}>
-                        <ListSearchInput />
-                    </div>
-                    <Button
-                        disabled
-                        size="compact-sm"
-                        title="Not decided yet (open question 6)"
-                        variant="default"
-                    >
-                        Process
-                    </Button>
-                </Group>
+                <TwabbySearchInput />
                 <Group gap="xs" wrap="nowrap">
                     <Text isMuted size="xs">
                         Sort
@@ -50,6 +38,15 @@ const TracksLeftContent = () => {
                         listKey={ItemListKey.SONG}
                     />
                     <ListRefreshButton listKey={ItemListKey.SONG} />
+                    <Button
+                        disabled
+                        ml="auto"
+                        size="compact-sm"
+                        title="Not decided yet (open question 6)"
+                        variant="default"
+                    >
+                        Process
+                    </Button>
                 </Group>
             </div>
             <LibraryFilters kind="track" />
