@@ -17,6 +17,7 @@ import {
 } from '/@/renderer/twabby/local/local-only';
 import { openSubsetEditor } from '/@/renderer/twabby/local/subset-editor';
 import { useLocalLibraryActions, useLocalStatus } from '/@/renderer/twabby/local/use-local-library';
+import { usePlaylistFolders } from '/@/renderer/twabby/modes/playlists/import-playlist';
 import { openYabbyVilleSettings } from '/@/renderer/twabby/stickers/yabbyville-settings';
 import { StartupLibrary, useTwabbyStore } from '/@/renderer/twabby/store/twabby.store';
 import { ActionIcon } from '/@/shared/components/action-icon/action-icon';
@@ -284,6 +285,55 @@ const Servers = () => {
 
 // ---- local library --------------------------------------------------------------------
 
+const TOP_LEVEL = '__top__';
+
+/** Which Apple Music folder playlists imported from Navidrome are made in. */
+const ImportPlaylistFolder = () => {
+    const folderId = useTwabbyStore((s) => s.importPlaylistFolder);
+    const { data: folders, error, isFetching, refetch } = usePlaylistFolders();
+    const missing = Boolean(folderId && folders && !folders.some((f) => f.id === folderId));
+
+    return (
+        <Group align="center" gap="sm">
+            <Text size="sm" w={120}>
+                Imported playlists
+            </Text>
+            <Select
+                data={[
+                    { label: 'Top level of Apple Music', value: TOP_LEVEL },
+                    ...(folders ?? []).map((f) => ({ label: `Folder: ${f.path}`, value: f.id })),
+                    ...(missing && folderId
+                        ? [{ label: 'A folder that no longer exists', value: folderId }]
+                        : []),
+                ]}
+                description={
+                    error
+                        ? `Can't read Apple Music folders: ${(error as Error).message}`
+                        : missing
+                          ? 'That folder is gone: new imports go to the top level.'
+                          : 'The Apple Music folder new imported playlists are made in. Make folders in the Music app.'
+                }
+                onChange={(v) =>
+                    useTwabbyStore
+                        .getState()
+                        .setLibraryPrefs({ importPlaylistFolder: !v || v === TOP_LEVEL ? null : v })
+                }
+                size="xs"
+                style={{ flex: 1 }}
+                value={folderId ?? TOP_LEVEL}
+            />
+            <ActionIcon
+                icon="refresh"
+                loading={isFetching}
+                onClick={() => refetch()}
+                size="sm"
+                tooltip={{ label: 'Re-read the Apple Music folders' }}
+                variant="subtle"
+            />
+        </Group>
+    );
+};
+
 const LocalLibrary = () => {
     const { data: status } = useLocalStatus();
     const { addFolder, removeFolder, rescan } = useLocalLibraryActions();
@@ -376,6 +426,7 @@ const LocalLibrary = () => {
                     />
                 </Group>
             )}
+            <ImportPlaylistFolder />
 
             <Group justify="space-between" mt="sm">
                 <Text fw={600} size="sm">

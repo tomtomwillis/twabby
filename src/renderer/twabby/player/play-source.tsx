@@ -8,7 +8,7 @@ import { getAlbumSongsById } from '/@/renderer/features/player/utils';
 import { queryClient } from '/@/renderer/lib/react-query';
 import { usePlayerSong } from '/@/renderer/store';
 import { usePlaylistList } from '/@/renderer/twabby/modes/playlists/use-playlists';
-import { useTwabbyStore } from '/@/renderer/twabby/store/twabby.store';
+import { useAlbumPanelTabStore, useTwabbyStore } from '/@/renderer/twabby/store/twabby.store';
 import { Text } from '/@/shared/components/text/text';
 import { toast } from '/@/shared/components/toast/toast';
 import { Song } from '/@/shared/types/domain-types';
@@ -43,6 +43,10 @@ export const useTwabbyPlay = () => {
 
     const playAlbum = useCallback(
         async (album: { _serverId: string; id: string; name: string }, type: Play) => {
+            // Playing (not queueing) an album shows its tracks in Album mode's right panel.
+            if (type === Play.NOW || type === Play.SHUFFLE) {
+                useAlbumPanelTabStore.getState().setTab('Tracks');
+            }
             try {
                 const res = await getAlbumSongsById({
                     id: [album.id],

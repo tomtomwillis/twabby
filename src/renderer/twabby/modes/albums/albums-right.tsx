@@ -1,13 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
 import clsx from 'clsx';
 import formatDuration from 'format-duration';
-import { ReactNode, useEffect, useMemo, useState } from 'react';
+import { MouseEvent, ReactNode, useEffect, useMemo } from 'react';
 
 import styles from './albums.module.css';
 import { openLocalAlbumEditor } from './local-album-editor';
 
 import { ItemImage } from '/@/renderer/components/item-image/item-image';
 import { albumQueries } from '/@/renderer/features/albums/api/album-api';
+import { useSetFavorite } from '/@/renderer/features/shared/hooks/use-set-favorite';
 import { usePlayerSong } from '/@/renderer/store/player.store';
 import { Panel, Placeholder } from '/@/renderer/twabby/components/panel';
 import { SourceBadge } from '/@/renderer/twabby/components/source-badge';
@@ -18,7 +19,11 @@ import { filterTracks, NAVIDROME_TAGS, showArtist } from '/@/renderer/twabby/nav
 import { useTwabbyPlay } from '/@/renderer/twabby/player/play-source';
 import { StickerBubble } from '/@/renderer/twabby/stickers/sticker-overlay';
 import { useStickerIndex } from '/@/renderer/twabby/stickers/use-stickers';
-import { useAlbumTrackSelectionStore, useTwabbyStore } from '/@/renderer/twabby/store/twabby.store';
+import {
+    useAlbumPanelTabStore,
+    useAlbumTrackSelectionStore,
+    useTwabbyStore,
+} from '/@/renderer/twabby/store/twabby.store';
 import { formatDateAbsolute, formatDurationString } from '/@/renderer/utils/format';
 import { ActionIcon } from '/@/shared/components/action-icon/action-icon';
 import { Button } from '/@/shared/components/button/button';
@@ -34,14 +39,14 @@ import { Play } from '/@/shared/types/types';
 type Tab = 'Metadata' | 'Tracks';
 
 export const AlbumsRight = () => {
-    const [tab, setTab] = useState<Tab>('Tracks');
+    const { setTab, tab } = useAlbumPanelTabStore();
     const selected = useTwabbyStore((s) => s.selectedAlbum);
     const selectedSongId = useAlbumTrackSelectionStore((s) => s.songId);
 
     // A track picked from elsewhere (the playbar's title): show it.
     useEffect(() => {
         if (selectedSongId) setTab('Tracks');
-    }, [selectedSongId]);
+    }, [selectedSongId, setTab]);
 
     const { data: album, isLoading } = useQuery({
         ...albumQueries.detail({
@@ -84,6 +89,7 @@ const AlbumHeader = ({ album }: { album: Album }) => {
     const play = (type: Play) => playAlbum(album, type);
     const songs = useMemo(() => album.songs ?? [], [album.songs]);
     const { ref } = useSongDrag<HTMLDivElement>(songs);
+    const setFavorite = useSetFavorite();
 
     return (
         <div className={styles.albumHeader}>
@@ -101,7 +107,11 @@ const AlbumHeader = ({ album }: { album: Album }) => {
                     {album.name}
                 </Text>
                 <Text isMuted lineClamp={1} size="xs">
-                    {album.albumArtistName}
+                    {album.albumArtists.length ? (
+                        <ArtistLinks artists={album.albumArtists} />
+                    ) : (
+                        album.albumArtistName
+                    )}
                     {album.releaseYear ? ` · ${album.releaseYear}` : ''}
                 </Text>
                 <Group gap={2} mt={4} wrap="nowrap">
@@ -131,6 +141,30 @@ const AlbumHeader = ({ album }: { album: Album }) => {
                             onClick={() => openImportAlbum(album)}
                             size="xs"
                             tooltip={{ label: 'Import to the local library' }}
+                            variant="subtle"
+                        />
+                    )}
+                    {album._serverId !== TWABBY_LOCAL_SERVER_ID && (
+                        <ActionIcon
+                            icon="favorite"
+                            iconProps={{
+                                fill: album.userFavorite ? 'favorite' : undefined,
+                                size: 'sm',
+                            }}
+                            onClick={() =>
+                                setFavorite(
+                                    album._serverId,
+                                    [album.id],
+                                    LibraryItem.ALBUM,
+                                    !album.userFavorite,
+                                )
+                            }
+                            size="xs"
+                            tooltip={{
+                                label: album.userFavorite
+                                    ? 'Remove from favourites'
+                                    : 'Add to favourites',
+                            }}
                             variant="subtle"
                         />
                     )}
@@ -220,7 +254,14 @@ const TrackRow = ({
             <span className={styles.trackTitle}>
                 {song.name}
                 {song.artistName !== album.albumArtistName && (
-                    <span className={styles.trackArtist}> · {song.artistName}</span>
+                    <span className={styles.trackArtist}>
+                        {' · '}
+                        {song.artists.length ? (
+                            <ArtistLinks artists={song.artists} />
+                        ) : (
+                            song.artistName
+                        )}
+                    </span>
                 )}
             </span>
             {song.bpm ? <span className={styles.trackMeta}>{song.bpm}</span> : null}
@@ -228,6 +269,39 @@ const TrackRow = ({
         </button>
     );
 };
+
+/**
+ * Artist names that filter the album grid by that artist when clicked. Spans, not buttons, as
+ * they sit inside track rows (which are buttons).
+ */
+const ArtistLinks = ({ artists }: { artists: { id: string; name: string }[] }) => (
+    <>
+        {artists.map((a, i) => (
+            <span key={a.id || a.name}>
+                {i > 0 && ', '}
+                <span
+                    className={styles.artistLink}
+                    onClick={(e: MouseEvent) => {
+                        e.stopPropagation();
+                        showArtist(a.id, a.name);
+                    }}
+                    onDoubleClick={(e: MouseEvent) => e.stopPropagation()}
+                    onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                            e.stopPropagation();
+                            showArtist(a.id, a.name);
+                        }
+                    }}
+                    role="link"
+                    tabIndex={0}
+                    title={`Albums by ${a.name}`}
+                >
+                    {a.name}
+                </span>
+            </span>
+        ))}
+    </>
+);
 
 const AlbumMetadata = ({ album }: { album: Album }) => {
     const year = album.releaseYear ?? album.originalYear;

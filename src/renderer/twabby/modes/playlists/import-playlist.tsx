@@ -1,10 +1,11 @@
 import { closeAllModals, openModal } from '@mantine/modals';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 
 import { api } from '/@/renderer/api';
 import { LOCAL_STATUS_KEY, useLocalStatus } from '/@/renderer/twabby/local/use-local-library';
-import { useTwabbyStore } from '/@/renderer/twabby/store/twabby.store';
+import { usePlaylistList } from '/@/renderer/twabby/modes/playlists/use-playlists';
+import { ItemRef, useTwabbyStore } from '/@/renderer/twabby/store/twabby.store';
 import { Button } from '/@/shared/components/button/button';
 import { Group } from '/@/shared/components/group/group';
 import { Progress } from '/@/shared/components/progress/progress';
@@ -12,10 +13,11 @@ import { Stack } from '/@/shared/components/stack/stack';
 import { TextInput } from '/@/shared/components/text-input/text-input';
 import { Text } from '/@/shared/components/text/text';
 import { toast } from '/@/shared/components/toast/toast';
-import { Album, Playlist, Song } from '/@/shared/types/domain-types';
+import { Album, LibraryItem, Playlist, Song } from '/@/shared/types/domain-types';
 import {
     LocalImportProgress,
     LocalImportResult,
+    LocalImportTrack,
     TWABBY_LOCAL_SERVER_ID,
 } from '/@/shared/types/twabby-local';
 
@@ -23,6 +25,70 @@ const PHASE = {
     download: 'Downloading',
     playlist: 'Making the Apple Music playlist',
     scan: 'Adding the files to the local library',
+};
+
+/** Server tracks as the main process's import takes them (with the album cover's URL). */
+export const toImportTracks = (songs: Song[]): LocalImportTrack[] =>
+    songs.map((s) => ({
+        album: s.album ?? '',
+        artist: s.albumArtistName || s.artistName || '',
+        coverUrl:
+            (s.albumId &&
+                api.controller.getImageUrl({
+                    apiClientProps: { serverId: s._serverId },
+                    query: { id: s.albumId, itemType: LibraryItem.ALBUM },
+                })) ||
+            undefined,
+        duration: s.duration ? s.duration / 1000 : 0,
+        file: s.path?.split('/').pop() ?? '',
+        title: s.name,
+        url: api.controller.getDownloadUrl({
+            apiClientProps: { serverId: s._serverId },
+            query: { id: s.id },
+        }),
+    }));
+
+/** The local folder downloads go to (Settings > Libraries > Imports go to). */
+export const useImportRoot = () => {
+    const { data: status } = useLocalStatus();
+    const importFolder = useTwabbyStore((s) => s.importFolder);
+    return importFolder && status?.folders.includes(importFolder)
+        ? importFolder
+        : status?.folders[0];
+};
+
+/** Apple Music playlist folders (for the imported-playlists setting). */
+export const usePlaylistFolders = (enabled = true) =>
+    useQuery({
+        enabled,
+        queryFn: () => window.api.twabbyLocal.playlistFolders(),
+        queryKey: ['twabby', 'apple-music-folders'],
+        staleTime: 60_000,
+    });
+
+/** The Apple Music folder imported playlists go into, or null for the top level. */
+export const useImportPlaylistFolder = () => {
+    const id = useTwabbyStore((s) => s.importPlaylistFolder);
+    const { data: folders } = usePlaylistFolders(Boolean(id));
+    return id ? (folders?.find((f) => f.id === id) ?? null) : null;
+};
+
+const playlistKey = (ref: ItemRef) => `${ref.serverId}:${ref.id}`;
+
+/**
+ * A Navidrome playlist's Apple Music copy, if it was imported before: linked at import, or, for
+ * imports made before links were kept, the Apple Music playlist with the same name.
+ */
+export const useImportedCopy = (ref: ItemRef | null, playlist?: Playlist) => {
+    const imported = useTwabbyStore((s) => s.importedPlaylists);
+    const importedAt = useTwabbyStore((s) => (ref ? s.importedPlaylistsAt[playlistKey(ref)] : 0));
+    const { data: localPlaylists } = usePlaylistList(TWABBY_LOCAL_SERVER_ID);
+    const copy =
+        ref && ref.serverId !== TWABBY_LOCAL_SERVER_ID && playlist
+            ? (localPlaylists?.find((p) => p.id === imported[playlistKey(ref)]) ??
+              localPlaylists?.find((p) => p.name === playlist.name))
+            : undefined;
+    return { copy, importedAt: importedAt || null };
 };
 
 /**
@@ -44,35 +110,24 @@ const ImportPlaylist = ({
     songs: Song[];
 }) => {
     const queryClient = useQueryClient();
-    const { data: status } = useLocalStatus();
     const sourceName = album?.name ?? playlist?.name ?? '';
     const [name, setName] = useState(sourceName);
     const [progress, setProgress] = useState<LocalImportProgress | null>(null);
     const [result, setResult] = useState<LocalImportResult | null>(null);
-    const importFolder = useTwabbyStore((s) => s.importFolder);
-    const root =
-        importFolder && status?.folders.includes(importFolder) ? importFolder : status?.folders[0];
+    const root = useImportRoot();
+    const folder = useImportPlaylistFolder();
 
     useEffect(() => window.api.twabbyLocal.onImportProgress(setProgress), []);
 
     const start = async () => {
         setProgress({ done: 0, phase: 'download', total: songs.length });
         try {
-            const tracks = songs.map((s) => ({
-                album: s.album ?? '',
-                artist: s.albumArtistName || s.artistName || '',
-                duration: s.duration ? s.duration / 1000 : 0,
-                file: s.path?.split('/').pop() ?? '',
-                title: s.name,
-                url: api.controller.getDownloadUrl({
-                    apiClientProps: { serverId: s._serverId },
-                    query: { id: s.id },
-                }),
-            }));
+            const tracks = toImportTracks(songs);
             const res = await window.api.twabbyLocal.importPlaylist(
                 playlist
                     ? {
                           description: playlist.description ?? undefined,
+                          folder: folder?.id,
                           into: into?.id,
                           name: name.trim() || playlist.name,
                           root,
@@ -193,6 +248,13 @@ const ImportPlaylist = ({
             {!root && (
                 <Text c="orange" size="sm">
                     Add a local music folder first (Settings → Libraries).
+                </Text>
+            )}
+            {!into && !album && (
+                <Text isMuted size="sm">
+                    The playlist is made{' '}
+                    {folder ? `in the Apple Music folder "${folder.path}"` : 'at the top level'} of
+                    Apple Music (change it in Settings → Libraries).
                 </Text>
             )}
             {!into && !album && (

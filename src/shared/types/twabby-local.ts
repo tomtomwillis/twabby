@@ -72,6 +72,8 @@ export interface LocalImportResult {
 export interface LocalImportTrack {
     album: string;
     artist: string;
+    /** The album's cover on the server, embedded in downloaded files that have none. */
+    coverUrl?: string;
     /** Seconds, to recognise a copy already in the local library. */
     duration: number;
     /** File name to save as (the server's, e.g. "07 Title.flac"). */
@@ -114,6 +116,13 @@ export interface LocalPlaylistEntry {
     /** 1-based position in the Apple Music playlist (streaming tracks count too). */
     position: number;
     track: LocalTrackRow;
+}
+
+/** An Apple Music playlist folder (imported playlists can go into one). */
+export interface LocalPlaylistFolder {
+    id: string;
+    /** Parent folders and its name, e.g. "DJ / Imported". */
+    path: string;
 }
 
 /** An Apple Music playlist (local playlists are the user's Apple Music playlists). */

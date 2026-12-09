@@ -80,8 +80,12 @@ interface TwabbyState {
     deleteSubset: (id: string) => void;
     /** Navidrome playlist ("serverId:id") -> the Apple Music playlist imported from it. */
     importedPlaylists: Record<string, string>;
+    /** When each Navidrome playlist ("serverId:id") was last imported or updated (ms). */
+    importedPlaylistsAt: Record<string, number>;
     /** Where imported (downloaded) tracks go: one of the local folders; null = the first. */
     importFolder: null | string;
+    /** The Apple Music folder (persistent ID) imported playlists are made in; null = top level. */
+    importPlaylistFolder: null | string;
     /** Left column width in px, set by dragging its edge; null = the default. */
     leftWidth: null | number;
     library: TwabbyLibrary;
@@ -116,7 +120,12 @@ interface TwabbyState {
     setLibrary: (library: TwabbyLibrary, subsetId?: null | string) => void;
     /** Library preferences (Settings > Libraries). */
     setLibraryPrefs: (
-        prefs: Partial<Pick<TwabbyState, 'importFolder' | 'localName' | 'startupLibrary'>>,
+        prefs: Partial<
+            Pick<
+                TwabbyState,
+                'importFolder' | 'importPlaylistFolder' | 'localName' | 'startupLibrary'
+            >
+        >,
     ) => void;
     setLocalFilter: (filter: LocalFilter | null) => void;
     setLocalTrackFilter: (filter: LocalFilter | null) => void;
@@ -149,12 +158,15 @@ export const useTwabbyStore = createWithEqualityFn<TwabbyState>()(
                     subsets: state.subsets.filter((x) => x.id !== id),
                 })),
             importedPlaylists: {},
+            importedPlaylistsAt: {},
             importFolder: null,
+            importPlaylistFolder: null,
             leftWidth: null,
             library: 'remote',
             linkImportedPlaylist: (remoteKey, localId) =>
                 set((s) => ({
                     importedPlaylists: { ...s.importedPlaylists, [remoteKey]: localId },
+                    importedPlaylistsAt: { ...s.importedPlaylistsAt, [remoteKey]: Date.now() },
                 })),
             localFilter: {},
             localName: 'Local',
@@ -238,7 +250,9 @@ export const useTwabbyStore = createWithEqualityFn<TwabbyState>()(
                 allAlbumFilter: state.allAlbumFilter,
                 allTrackFilter: state.allTrackFilter,
                 importedPlaylists: state.importedPlaylists,
+                importedPlaylistsAt: state.importedPlaylistsAt,
                 importFolder: state.importFolder,
+                importPlaylistFolder: state.importPlaylistFolder,
                 leftWidth: state.leftWidth,
                 library: state.library,
                 localFilter: state.localFilter,
@@ -317,4 +331,13 @@ export const useAlbumTrackSelectionStore = createWithEqualityFn<{
 }>()((set) => ({
     select: (songId) => set({ songId }),
     songId: null,
+}));
+
+/** Album mode's right panel tab. Playing an album shows its Tracks. */
+export const useAlbumPanelTabStore = createWithEqualityFn<{
+    setTab: (tab: 'Metadata' | 'Tracks') => void;
+    tab: 'Metadata' | 'Tracks';
+}>()((set) => ({
+    setTab: (tab) => set({ tab }),
+    tab: 'Tracks',
 }));

@@ -17,6 +17,7 @@ import { openLocalLibrarySettings } from '/@/renderer/twabby/local/local-library
 import { useLibraryServerId, useLocalStatus } from '/@/renderer/twabby/local/use-local-library';
 import { AlbumListContext } from '/@/renderer/twabby/modes/albums/album-list-context';
 import { ArtistHeader } from '/@/renderer/twabby/modes/albums/artist-header';
+import { LibraryActiveFilters } from '/@/renderer/twabby/modes/shared-filters';
 import { useTwabbyPlay } from '/@/renderer/twabby/player/play-source';
 import { StickerOverlay } from '/@/renderer/twabby/stickers/sticker-overlay';
 import {
@@ -34,6 +35,7 @@ import { ItemListKey, Play } from '/@/shared/types/types';
 export const AlbumsCenter = () => (
     <AlbumListContext>
         <div className={styles.center}>
+            <LibraryActiveFilters kind="album" />
             <ArtistHeader />
             <div className={styles.grid}>
                 <Suspense fallback={<Spinner container />}>

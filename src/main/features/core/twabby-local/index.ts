@@ -33,6 +33,7 @@ import { albumDetail, albumList, facets, trackList, tracksByIds } from './querie
 import scanWorkerPath from './scan-worker?modulePath';
 import { migrate } from './schema';
 
+import { embedCoverIfMissing } from '/@/main/features/core/tag-editor/taglib-service';
 import log from '/@/main/logger';
 
 const dir = () => path.join(app.getPath('userData'), 'twabby');
@@ -513,12 +514,47 @@ const waitForScan = async () => {
  * <first library folder>/<Artist>/<Album>/. Then the library is rescanned and, for a playlist,
  * an Apple Music playlist is made with the files, in order.
  */
+/** Where a downloaded track goes: <root>/<Artist>/<Album>/<server file name>. */
+const importTarget = (root: string, t: LocalImportTrack) =>
+    path.join(
+        root,
+        safeName(t.artist),
+        safeName(t.album),
+        safeName(t.file, `${safeName(t.title)}.mp3`),
+    );
+
+/** Image bytes from a cover URL (null when the server has none). */
+const fetchCover = async (url: string) => {
+    const res = await fetch(url);
+    if (!res.ok) return null;
+    const mimeType = res.headers.get('content-type')?.split(';')[0] ?? '';
+    if (!mimeType.startsWith('image/')) return null;
+    return { bytes: new Uint8Array(await res.arrayBuffer()), mimeType };
+};
+
+/** How many of these server tracks the local library already has (for the Import tab). */
+ipcMain.handle(
+    'twabby-local-import-check',
+    (_e, job: { root?: string; tracks: LocalImportTrack[] }): { local: number } => {
+        const root = job.root && status.folders.includes(job.root) ? job.root : status.folders[0];
+        let local = 0;
+        for (const t of job.tracks) {
+            if (localCopy(t) || (root && existsSync(importTarget(root, t)))) local++;
+        }
+        return { local };
+    },
+);
+
+ipcMain.handle('twabby-local-playlist-folders', () => appleMusic.listFolders());
+
 ipcMain.handle(
     'twabby-local-import-playlist',
     async (
         e,
         job: {
             description?: string;
+            /** Apple Music folder (persistent ID) a new playlist goes into; none = top level. */
+            folder?: null | string;
             /** Update this Apple Music playlist instead: add only the tracks it lacks. */
             into?: string;
             /** The new Apple Music playlist's name. Without it (and `into`), no playlist is made. */
@@ -551,6 +587,26 @@ ipcMain.handle(
                 : [],
         );
 
+        // Singles often have no embedded art and no cover file in their folder, so the local
+        // library would show none: embed the album's cover from the server (fetched once each).
+        const covers = new Map<string, ReturnType<typeof fetchCover>>();
+        const addCover = async (file: string, t: LocalImportTrack) => {
+            const url = t.coverUrl;
+            if (!url) return;
+            try {
+                await embedCoverIfMissing(file, () => {
+                    if (!covers.has(url))
+                        covers.set(
+                            url,
+                            fetchCover(url).catch(() => null),
+                        );
+                    return covers.get(url)!;
+                });
+            } catch (error) {
+                log.warn('[twabby-local] could not embed a cover', { error: String(error), file });
+            }
+        };
+
         const one = async (t: LocalImportTrack, i: number) => {
             const existing = localCopy(t);
             if (existing && inPlaylist.has(norm(existing))) {
@@ -561,16 +617,13 @@ ipcMain.handle(
                 reused++;
                 return;
             }
-            const target = path.join(
-                root,
-                safeName(t.artist),
-                safeName(t.album),
-                safeName(t.file, `${safeName(t.title)}.mp3`),
-            );
+            const target = importTarget(root, t);
             if (inPlaylist.has(norm(target))) {
                 return; // already in the playlist
             }
             if (existsSync(target)) {
+                // An earlier download: give it its cover if it still lacks one.
+                await addCover(target, t);
                 paths[i] = target;
                 reused++;
                 return;
@@ -583,6 +636,7 @@ ipcMain.handle(
             const tmp = `${target}.part`;
             await fs.writeFile(tmp, Buffer.from(await res.arrayBuffer()));
             await fs.rename(tmp, target);
+            await addCover(target, t);
             paths[i] = target;
             downloaded++;
         };
@@ -620,7 +674,9 @@ ipcMain.handle(
         progress({ done, phase: 'playlist', total });
         // When updating, add each missing file once.
         const files = job.into ? [...new Set(found)] : found;
-        const id = job.into ?? (await appleMusic.createPlaylist(job.name ?? '', job.description));
+        const id =
+            job.into ??
+            (await appleMusic.createPlaylist(job.name ?? '', job.description, job.folder));
         for (let i = 0; i < files.length; i += 25) {
             await appleMusic.editPlaylist({
                 before: null,
